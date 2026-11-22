@@ -11,6 +11,8 @@ class TestValues(unittest.TestCase):
     def test_validate(self):
         o = DTE(DTEType.CCFE)
         o.set(DTEValue.ENV_PROD)
+        with self.assertRaises(ValueError):
+            o.set(DTEValue.DONATE_MONEY)
    
 
 if __name__ == '__main__':
