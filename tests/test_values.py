@@ -13,6 +13,10 @@ class TestValues(unittest.TestCase):
         o.set(DTEValue.ENV_PROD)
         with self.assertRaises(ValueError):
             o.set(DTEValue.DONATE_MONEY)
+        with self.assertRaises(PermissionError):
+            o.set(DTEValue.ENV_TEST)
+        o.set(DTEValue.ENV_TEST, replace=True)
+        print(o)
    
 
 if __name__ == '__main__':
