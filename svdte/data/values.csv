@@ -31,8 +31,8 @@
 8	04	DISTRICT_CONCHAGUA	Conchagua
 9	01	EST_BRANCH	Company branch
 9	02	EST_HEAD	Head office
-9	04	EST_BODEGA	Indoors
-9	07	EST_PATIO	Outdoors
+9	04	EST_INDOOR	Indoors
+9	07	EST_OUTDOOR	Outdoors
 10	1	MEDIC_SURGERY	Medical service surgery
 11	1	PROD_GOODS	Goods
 11	2	PROD_SERVICE	Services

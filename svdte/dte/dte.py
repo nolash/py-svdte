@@ -8,8 +8,17 @@ from svdte.base import Exportable
 from svdte.tax import Tax 
 from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue
 
-zero_ctrl = 'DTE-03-M000P000-000000000000000'
 zero_uuid = '00000000-0000-0000-0000-000000000000'
+
+
+# TODO: This should be solved through reverse lookup from code to key
+class DTECtrl(enum.Enum):
+    EST01 = 'S'
+    EST02 = 'M'
+    EST04 = 'B'
+    EST07 = 'P'
+   
+
 class DTEPayment:
 
     def __init__(self, typ, val):
@@ -98,6 +107,7 @@ class DTE(Exportable):
             doc = DTEValue.DOC_INVOICE
         self.v[int(DTECat.DOC.value)] = doc.value[1]
         self.v[int(DTECat.GEN.value)] = DTEValue.GEN_ELECTRONIC.value[1]
+        self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
         self.k = fields[typ.name]
         self.dt = None
         self.accountunit = "USD"
@@ -105,6 +115,13 @@ class DTE(Exportable):
         self.rcpt = recipient
         self.lines = []
         self.pay = []
+
+
+    def get_ctrl(self):
+        doc = int(self.v[int(DTECat.DOC.value)])
+        v = self.v[int(DTECat.EST.value)]
+        est = getattr(DTECtrl, 'EST' + v).value
+        return 'DTE-03-{}000P001-000000000000001'.format(est, doc, est)
 
 
     def get_type(self):
@@ -138,7 +155,7 @@ class DTE(Exportable):
         o = {
                 'version': version,
                 'ambiente': self.v[env],
-                'numeroControl': zero_ctrl,
+                'numeroControl': self.get_ctrl(),
                 'codigoGeneracion': zero_uuid,
                 'tipoDte': self.v[doc],
                 'tipoModelo': int(self.v[mod]),

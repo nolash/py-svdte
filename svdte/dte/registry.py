@@ -74,4 +74,3 @@ for v in countries:
 # ccf json generate
 item_path = os.path.join(data_path, 'schema', 'v4', 'fe-ccf-v4.json')
 o = schema_file_to_dict(item_path)
-logg.debug('schemaout {}'.format(o))

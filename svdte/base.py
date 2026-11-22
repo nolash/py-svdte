@@ -36,9 +36,9 @@ class Exportable:
 
     def export(self):
         o = self.serialize()
-        logg.debug('validating {}'.format(o))
         self.__schema_validate(o)
         s = json.dumps(o)
+        return s
 
 
     def __schema_validate(self, o):
