@@ -7,6 +7,24 @@ from svdte.base import Exportable
 from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue
 
 
+class DTEPayment:
+
+    def __init__(self, typ, val):
+        self.typ = typ
+        self.val = float(val)
+
+
+    def serialize(self):
+        o = {
+                "codigo": self.typ.value[1],
+                "montoPago": round(self.val, 2),
+                "plazo": None,
+                "referencia": "",
+                "periodo": None,
+                }
+        return o
+
+
 class DTELine:
 
     def __init__(self, num, unitprice, desc, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
@@ -63,6 +81,7 @@ class DTE(Exportable):
         self.emit = emitter
         self.rcpt = recipient
         self.lines = []
+        self.pay = []
 
 
     def validate(self, v, replace=False):
@@ -113,6 +132,12 @@ class DTE(Exportable):
         for v in self.lines:
             lines.append(v.serialize())
         o['cuerpoDocumento'] = lines
+
+        o['resumen'] = {}
+        payments = []
+        for v in self.pay:
+            payments.append(v.serialize())
+        o['resumen']['pagos'] = payments
         return o
 
 
@@ -120,6 +145,11 @@ class DTE(Exportable):
         i = len(self.lines) + 1
         o = DTELine(i, value, desc, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax)
         self.lines.append(o)
+
+
+    def add_payment(self, typ, value):
+        o = DTEPayment(typ, value)
+        self.pay.append(o)
 
 
     def __str__(self):

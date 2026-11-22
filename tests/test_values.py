@@ -41,6 +41,7 @@ class TestValues(unittest.TestCase):
         o.set(DTEValue.TRANSMIT_NORMAL)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
         o.add_line(12.123421, 'Very unhealthy food', tax=tax)
+        o.add_payment(DTEValue.PAY_CASH, 12.12)
         print(o.export())
 
 
