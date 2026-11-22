@@ -2,11 +2,14 @@ import json
 import os
 import enum
 import datetime
+import uuid
 
 from svdte.base import Exportable
+from svdte.tax import Tax 
 from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue
 
-
+zero_ctrl = 'DTE-03-M000P000-000000000000000'
+zero_uuid = '00000000-0000-0000-0000-000000000000'
 class DTEPayment:
 
     def __init__(self, typ, val):
@@ -27,7 +30,9 @@ class DTEPayment:
 
 class DTELine:
 
-    def __init__(self, num, unitprice, desc, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+    def __init__(self, num, unitprice, localcode, desc, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+        self.code = localcode
+        self.uu = uuid.uuid4()
         self.num = int(num)
         self.desc = desc
         self.unit = unit
@@ -46,35 +51,53 @@ class DTELine:
                 self.typ = DTEValue.PROD_SERVICE
         if len(self.typ) == 0:
             self.typ = DTEValue.PROD_OTHER
+        unitprice = round(self.cost, 2)
+        self.total = round(unitprice * self.qty, 2)
 
 
     def serialize(self):
         unitprice = round(self.cost, 2)
         o = {
             'numItem': self.num,
-            'tipoItem': self.typ.value[1],
+            'tipoItem': int(self.typ.value[1]),
             'descripcion': self.desc,
+            'numeroDocumento': str(self.uu),
+            'codigo': self.code,
             'cantidad': self.qty,
-            'uniMedida': self.unit.value[1],
+            'uniMedida': int(self.unit.value[1]),
             'precioUni': unitprice,
-            'ventaGravada': round(unitprice * self.qty, 2),
+            'ventaGravada': self.total,
             'ventaExenta': 0,
             'montoDescu': 0,
             'ventaNoSuj': 0,
-            "tributos": [self.tax.typ.value[1]],
+            'codTributo': None,
+            'tributos': [self.tax.typ.value[1]],
+            'psv': 0,
+            'noGravado': 0,
+
             }
         return o
 
 
 class DTE(Exportable):
+
+    account_unit = 'USD'
     
     def __init__(self, typ, emitter, recipient=None):
         k = typ.value
         logg.debug('New document ' + k)
+        self.uu = uuid.uuid4()
         self.typ = typ
         self.v = []
         for i in range(fieldcount):
             self.v.append(None)
+        doc = None
+        if typ == DTEType.CCFE:
+            doc = DTEValue.DOC_FISCAL
+        if typ == DTEType.FE:
+            doc = DTEValue.DOC_INVOICE
+        self.v[int(DTECat.DOC.value)] = doc.value[1]
+        self.v[int(DTECat.GEN.value)] = DTEValue.GEN_ELECTRONIC.value[1]
         self.k = fields[typ.name]
         self.dt = None
         self.accountunit = "USD"
@@ -82,6 +105,10 @@ class DTE(Exportable):
         self.rcpt = recipient
         self.lines = []
         self.pay = []
+
+
+    def get_type(self):
+        return self.typ
 
 
     def validate(self, v, replace=False):
@@ -111,16 +138,23 @@ class DTE(Exportable):
         o = {
                 'version': version,
                 'ambiente': self.v[env],
-                'numeroControl': None,
-                'codigoGeneracion': None,
+                'numeroControl': zero_ctrl,
+                'codigoGeneracion': zero_uuid,
                 'tipoDte': self.v[doc],
-                'tipoModelo': self.v[mod],
-                'tipoOperaction': None,
+                'tipoModelo': int(self.v[mod]),
+                'tipoOperacion': int(self.v[trans]),
                 'tipoContingencia': None,
+                'motivoContin': None,
+                'fecEmi': self.dt.strftime('%Y-%m-%d'),
+                'horEmi': self.dt.strftime('%H:%M:%S'),
+                'tipoMoneda': self.account_unit,
                 }
         o = {
-                'identification': o,
+                'identificacion': o,
                 'documentoRelacionado': None,
+                'otrosDocumentos': None,
+                'apendice': None,
+                'ventaTercero': None,
                 }
         emitter = self.emit.serialize()
         o['emisor'] = emitter
@@ -128,22 +162,61 @@ class DTE(Exportable):
             rcpt = self.rcpt.serialize()
             o['receptor'] = rcpt
 
+        # process all invoice line items
         lines = []
+        z_tax = {}
         for v in self.lines:
+            (net, tax) = v.tax.apply(v.total)
+            k = v.tax.typ.value[1]
+            if z_tax.get(k) == None:
+                z_tax[k] = v.tax
             lines.append(v.serialize())
         o['cuerpoDocumento'] = lines
 
-        o['resumen'] = {}
         payments = []
         for v in self.pay:
             payments.append(v.serialize())
-        o['resumen']['pagos'] = payments
+
+        tributos = []
+        z_net = 0.0
+        z_gross = 0.0
+        for k in z_tax.keys():
+            tributos.append(z_tax[k].serialize())
+            z_net += z_tax[k].net
+            z_gross += z_tax[k].gross
+
+
+        o['resumen'] = {
+                'totalGravada': z_net,
+                'totalExenta': 0,
+                'totalNoSuj': 0,
+                'descuGravada': 0,
+                'descuExenta': 0,
+                'descuNoSuj': 0,
+                'porcentajeDescuento': 0,
+                'totalDescu': 0,
+                'subTotal': z_net,
+                'subTotalVentas': z_net,
+                'ivaPerci': 0,
+                'ivaRete': 0,
+                'observaciones': None,
+                'montoTotalOperacion': z_gross,
+                'totalNoGravado': 0,
+                'totalPagar': z_gross,
+                'totalLetras': None,
+                'saldoFavor': 0,
+                'condicionOperacion': int(self.v[int(DTECat.COND.value)]),
+                'tributos': tributos,
+                'pagos': payments,
+                'numPagoElectronico': None,
+            }
+
         return o
 
 
-    def add_line(self, value, desc, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+    def add_line(self, value, desc, localcode, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
         i = len(self.lines) + 1
-        o = DTELine(i, value, desc, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax)
+        o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax)
         self.lines.append(o)
 
 

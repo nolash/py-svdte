@@ -10,6 +10,7 @@ logg = logging.getLogger('dte')
 
 
 class DTEType(enum.Enum):
+    FE = 'Anonymous invoice'
     CCFE = 'Fiscal invoice with VAT'
     FSEE = 'Fiscal invoice without VAT'
     CDE = 'Donation'
@@ -37,6 +38,7 @@ while True:
     except IndexError:
         continue
     for k in r.split(','):
+        k = k.strip()
         k = k.upper()
         if fields.get(k) == None:
             fields[k] = []

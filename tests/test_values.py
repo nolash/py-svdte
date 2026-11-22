@@ -3,7 +3,7 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 
 from svdte.dte import DTE, DTEType, DTEValue, DTELine
-from svdte.entity import TaxEntity, Entity
+from svdte.entity import TaxEntity, Entity, SelfEntity
 from svdte.ident import IdentType, Ident
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
@@ -18,7 +18,7 @@ class TestValues(unittest.TestCase):
         self.ident = Ident(IdentType.PASSPORT, '12345678')
         self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA, DTEValue.MUNICIP_LAUNIONSUR, DTEValue.DEP_LAUNION)
         self.activity = Activity('ACT_EDU_HELP')
-        self.emitter = TaxEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
+        self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
 
 
     def test_validate(self):
@@ -36,11 +36,11 @@ class TestValues(unittest.TestCase):
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEType.CCFE, self.emitter, recipient=recipient)
         o.set(DTEValue.ENV_PROD)
-        o.set(DTEValue.DOC_FISCAL)
         o.set(DTEValue.MODEL_PRIMARY)
         o.set(DTEValue.TRANSMIT_NORMAL)
+        o.set(DTEValue.COND_SETTLED)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        o.add_line(12.123421, 'Very unhealthy food', tax=tax)
+        o.add_line(12.123421, 'Very unhealthy food', '42', tax=tax)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         print(o.export())
 

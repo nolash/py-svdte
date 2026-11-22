@@ -14,10 +14,26 @@ class Tax:
                 raise ValueError('invalid tax value invalid: {}'.format(customval))
             self.pct = customval
 
+        self.gross = 0.0
+        self.net = 0.0
+        self.tax = 0.0
 
-    def split(self, v):
+
+    def apply(self, v):
         gross = round(float(v), 2)
-        tax = gross * (self.pct / 100)
-        tax = round(float(tax), 2)
-        net = gross - tax
-        return (net, tax,)
+        self.gross += gross
+        taxdelta = gross * (self.pct / 100)
+        taxdelta = round(float(taxdelta), 2)
+        self.tax += taxdelta
+        net = self.gross - self.tax
+        self.net += net
+        return (net, taxdelta,)
+
+
+    def serialize(self):
+        o = {
+                "codigo": self.typ.value[1],
+                "descripcion": self.typ.value[2],
+                "valor": self.tax,
+            }
+        return o

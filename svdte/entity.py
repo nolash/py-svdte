@@ -35,7 +35,7 @@ class Entity:
     def serialize(self):
         o = {}
         o['nombre'] = self.name
-        o['nombreComerical'] = None
+        o['nombreComercial'] = None
         o['correo'] = self.email
         o['telefono'] = self.phone
         return o
@@ -74,3 +74,12 @@ class TaxEntity(Entity):
     def validate(self):
         r = super(TaxEntity, self).validate()
         return r
+
+
+class SelfEntity(TaxEntity):
+
+    def serialize(self):
+        o = super(SelfEntity, self).serialize()
+        o['codEstable'] = None
+        o['codPuntoVenta'] = None
+        return o

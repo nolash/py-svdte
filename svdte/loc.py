@@ -15,9 +15,12 @@ class DomesticLocation(Location):
 
 
     def serialize(self):
+        addr = self.addr
+        if addr == None:
+            addr = "?"
         return {
                 "departamento": self.dept.value[1],
-                "municipo": self.mncp.value[1],
+                "municipio": self.mncp.value[1],
                 "distrito": self.dstr.value[1],
-                "complemento": self.addr,
+                "complemento": addr,
                 }
