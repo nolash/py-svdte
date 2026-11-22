@@ -1,0 +1,11 @@
+from svdte.dte import DTEValue
+
+
+class Activity:
+
+    def __init__(self, activity_code):
+        v = getattr(DTEValue, activity_code).value
+        if int(v[0]) != 19:
+            raise ValueError('not a valid activity code type')
+        self.code = v[1]
+        self.desc = v[2]

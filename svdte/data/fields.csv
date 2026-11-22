@@ -1,33 +1,33 @@
-1	ambiente del destino	fe,fsee,ccfe,cre,cde
-2	tipo documento	fe,fsee,ccfe,cre,cde
-3	modelo facturaicaion	fe,fsee,ccfe,cre,cde
-4	tipo transmision	fe,fsee,ccfe,cre,cde
-5	tipo contingencia	fe,fsee,ccfe
-6	retencion iva	fsee,cre
-7	tipo generacion documento	fe,ccfe,cre
-8	distrito	fe,fsee,ccfe,cre,cde
-9	tipo establecimiento	fe,ccfe,cre,
-10	codigo tipo servicio	fe,ccfe
-11	tipo de item	fe,ffse,ccfe
-12	departamento	fe,ccfe,cre,cde
-13	municipio	fe,ffse,ccfe,cre,cde
-14	unidad de medida	fe,ffse,ccfe,cde
-15	tributos	fe,ccfe
-16	condicion de la operacion	fe,fsee,ccfe
-17	forma de pago	fe,fsee,ccfe,cde
-18	plazo	fe,fsee,ccfe
-19	codigo actividad economica	fe,fsee,ccfe,cre,cde
-20	pais	cde
-21	otros documentos asociados	fe,ccfe,cde
-22	tipo de documento de receptor	fe,cre
-23	operaciones especiales
-24	motivo del evento
-25	titulo a que se remiten los bienes
-26	tipo de donacion	cde
-27	recinto fiscal
-28	regimen
-29	tipo de persona
-30	transporte
-31	incoterms
-32	domicilo fiscal	fe,cde
-33	tipo regimen
+1	ENV	ambiente del destino	fe,fsee,ccfe,cre,cde
+2	DOC	tipo documento	fe,fsee,ccfe,cre,cde
+3	MODEL	modelo facturaicaion	fe,fsee,ccfe,cre,cde
+4	TRANSMIT	tipo transmision	fe,fsee,ccfe,cre,cde
+5	CONTINGENT	tipo contingencia	fe,fsee,ccfe
+6	VAT	retencion iva	fsee,cre
+7	GEN	tipo generacion documento	fe,ccfe,cre
+8	DISTRICT	distrito	fe,fsee,ccfe,cre,cde
+9	EST	tipo establecimiento	fe,ccfe,cre,
+10	MEDIC	codigo tipo servicio	fe,ccfe
+11	PROD	tipo de item	fe,ffse,ccfe
+12	DEP	departamento	fe,ccfe,cre,cde
+13	MUNICIP	municipio	fe,ffse,ccfe,cre,cde
+14	UNIT	unidad de medida	fe,ffse,ccfe,cde
+15	TAX	tributos	fe,ccfe
+16	COND	condicion de la operacion	fe,fsee,ccfe
+17	PAY	forma de pago	fe,fsee,ccfe,cde
+18	RATE	plazo	fe,fsee,ccfe
+19	ACT	codigo actividad economica	fe,fsee,ccfe,cre,cde
+20	COUNTRY	pais	cde
+21	ATTACH	otros documentos asociados	fe,ccfe,cde
+22	IDENT	tipo de documento de receptor	fe,cre
+23	SPECOP	operaciones especiales
+24	EVENT	motivo del evento
+25	REMIT	titulo a que se remiten los bienes
+26	DONATE	tipo de donacion	cde
+27	ZONAFRANCA	recinto fiscal
+28	EXREGIME	regimen
+29	SUBJECT	tipo de persona
+30	TRANSPORT	transporte
+31	INCOTERM	incoterms
+32	RESIDENT	domicilo fiscal	fe,cde
+33	EXREGIMETYPE	tipo regimen

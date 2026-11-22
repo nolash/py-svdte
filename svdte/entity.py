@@ -1,0 +1,76 @@
+import re
+
+from svdte.dte import DTEValue
+
+re_taxnumber = re.compile('^[0-9]{14}$')
+
+
+def normalize_taxnumber(v):
+    r = v.replace('-', '')
+    if not re_taxnumber.match(r):
+        raise ValueError('invalid tax number: ' + v)
+    return r
+
+
+def normalize_registrynumber(v):
+    r = v.replace('-', '')
+    int(r)
+    if len(r) > 7:
+        raise ValueError('too many digits in registry number')
+    return r
+
+
+
+class Entity:
+
+    def __init__(self, name=None, email=None, phone=None, country=None, ident=None):
+        self.name = name
+        self.email = email
+        self.phone = phone
+        self.ident = ident
+        self.country = country
+        self.err = []
+
+
+    def serialize(self):
+        o = {}
+        o['nombre'] = self.name
+        o['nombreComerical'] = None
+        o['correo'] = self.email
+        o['telefono'] = self.phone
+        return o
+
+
+    def validate(self):
+        return True
+
+        
+
+class TaxEntity(Entity):
+
+    def __init__(self, **kwargs):
+        country = 'SV'
+        if kwargs.get('country') != None:
+            country = kwargs.get('country')
+        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), country=country, ident=kwargs.get('ident'))
+        v = kwargs['registry_number']
+        self.nrc = normalize_registrynumber(v)
+        v = kwargs['tax_number']
+        self.nit = normalize_taxnumber(v)
+        self.loc = kwargs['location']
+        self.act = kwargs['activity']
+
+
+    def serialize(self):
+        o = super(TaxEntity, self).serialize()
+        o['nrc'] = self.nrc
+        o['nit'] = self.nit
+        o['direccion'] = self.loc.serialize()
+        o['codActividad'] = self.act.code
+        o['descActividad'] = self.act.desc
+        return o
+
+
+    def validate(self):
+        r = super(TaxEntity, self).validate()
+        return r

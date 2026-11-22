@@ -15,8 +15,8 @@
 2	18	DOC_RETURN	Event return
 3	1	MODEL_PRIMARY	Primary version
 3	2	MODEL_DIFF	Secondary version
-4	1	TRANS_NORMAL	Normal transmission
-4	2	TRANS_CONTINGENT	Transmission with contingency
+4	1	TRANSMIT_NORMAL	Normal transmission
+4	2	TRANSMIT_CONTINGENT	Transmission with contingency
 5	1	CONTINGENT_MH	MH not available
 5	2	CONTINGENT_EMITTER	Emitter system not available
 5	3	CONTINGENT_EMITTER_INET	Emitter no internet
@@ -42,7 +42,7 @@
 12	14	DEP_LAUNION	La Unión
 13	00	MUNICIP_NONE	Foreigner
 13	20	MUNICIP_LAUNIONSUR	La Union Sur
-14	59	UNIT_NONE	Unspecified unit
+14	59	UNIT_DEFAULT	Unspecified unit
 14	99	UNIT_OTHER	Unit specified in product description
 15	20	TAX_VAT	VAT 13%
 15	59	TAX_TOURIST_ACCOM	Tourist accommodation 7%
@@ -71,8 +71,6 @@
 19	62010	ACT_COMPUTER_PROG	Computer programming services
 19	62090	ACT_COMPUTER_OTHER	Other computer and IT activity and services
 19	85500	ACT_EDU_HELP	Learning assistance
-20	SV	COUNTRY_SV	El Salvador
-20	US	COUNTRY_US	USA
 21	1	ATTACH_EMITTER	Associated documents for emitter
 21	2	ATTACH_RECIPIENT	Associated documents for recipient
 21	3	ATTACH_MEDIC	Associated documents medial
@@ -80,7 +78,7 @@
 22	36	IDENT_TAX	Tax number
 22	13	IDENT_CITIZEN	Citizen number
 22	37	IDENT_OTHER	Other identification document
-22	03	IDENT_OTHER	Passport
+22	03	IDENT_PASSPORT	Passport
 22	02	IDENT_RESIDENT	Resident card
 23	02	SPECOP_SIMPLE	Simplified sale
 23	97	SPECOP_INTERNAL	Internal control

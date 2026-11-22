@@ -1,12 +1,25 @@
 import os
 import logging
+import enum
+
+from pycountry import countries
+
+from svdte.util.json import schema_file_to_dict, dict_to_values
 
 logg = logging.getLogger('dte')
+
+
+class DTEType(enum.Enum):
+    CCFE = 'Fiscal invoice with VAT'
+    FSEE = 'Fiscal invoice without VAT'
+    CDE = 'Donation'
+    CDR = 'Withholding'
 
 script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, '..', 'data')
 item_path = os.path.join(data_path, 'fields.csv')
 i = 0
+fieldidx = {}
 fields = {}
 fieldinfo = []
 f = open(item_path, 'r')
@@ -16,18 +29,24 @@ while True:
     if len(v) == 0:
         break
     o = v.split(b'\x09'.decode('ascii'))
+    if i != int(o[0]):
+        raise ValueError('Corrupt registry')
     r = None
     try:
-        r = o[2].upper()
+        r = o[3]
     except IndexError:
         continue
     for k in r.split(','):
+        k = k.upper()
         if fields.get(k) == None:
             fields[k] = []
         fields[k].append(i)
-    fieldinfo.append(o[1])
+    fieldinfo.append(o[2])
+    k = o[1].split('_', maxsplit=1)[0]
+    fieldidx[k] = o[0]
 f.close()
 fieldcount = i
+DTECat = enum.Enum('DTECat', fieldidx)
 
 
 i = 0
@@ -40,5 +59,17 @@ while True:
     if len(v) == 0:
         break
     v = v.split("\t")
-    vals[v[2]] = (int(v[0]), v[1], v[3],)
+    vals[v[2]] = (int(v[0]), v[1], v[3].strip(),)
 f.close()
+DTEValue = enum.Enum('DTEValue', vals)
+
+
+for v in countries:
+    k = 'COUNTRY_' + v.alpha_2
+    vals[k] = (20, v.alpha_2, v.name,)
+
+
+# ccf json generate
+item_path = os.path.join(data_path, 'schema', 'v4', 'fe-ccf-v4.json')
+o = schema_file_to_dict(item_path)
+logg.debug('schemaout {}'.format(o))
