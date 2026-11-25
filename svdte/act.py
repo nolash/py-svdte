@@ -1,4 +1,12 @@
+import enum
+
 from svdte.dte import DTEValue
+
+
+class ActivityType(enum.Enum):
+    PRIMARY = 'primary'
+    SECONDARY = 'secondary'
+    TERTIARY = 'tertiary'
 
 
 class Activity:

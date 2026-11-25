@@ -76,6 +76,11 @@ class TaxEntity(Entity):
         return r
 
 
+    def __str__(self):
+        s = 'TaxEntity "{}" NIT {} NRC {}'.format(self.name, self.nit, self.nrc)
+        return s
+
+
 class SelfEntity(TaxEntity):
 
     def serialize(self):

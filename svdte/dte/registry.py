@@ -4,8 +4,6 @@ import enum
 
 from pycountry import countries
 
-from svdte.util.json import schema_file_to_dict, dict_to_values
-
 logg = logging.getLogger('dte')
 
 
@@ -72,5 +70,5 @@ for v in countries:
 
 
 # ccf json generate
-item_path = os.path.join(data_path, 'schema', 'v4', 'fe-ccf-v4.json')
-o = schema_file_to_dict(item_path)
+#item_path = os.path.join(data_path, 'schema', 'v4', 'fe-ccf-v4.json')
+#o = schema_file_to_dict(item_path)

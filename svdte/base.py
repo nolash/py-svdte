@@ -1,28 +1,14 @@
 import os
-import logging
 import json
+import logging
 from json import encoder
-
-from jsonschema import validate
-
-from svdte.dte.registry import data_path
-from svdte.dte import DTEType
 
 logg = logging.getLogger('base')
 
 encoder.FLOAT_REPR = lambda o: format(o, '.2f')
 
-schema_path = os.path.join(data_path, 'schema')
-schemafiles = {
-    DTEType.CCFE: 'v4/fe-ccf-v4.json',
-        }
-def schema_for(typ):
-    fp = os.path.join(schema_path, schemafiles[typ])
-    f = open(fp, 'r')
-    o = json.load(f)
-    f.close()
-    return o
-
+script_path = os.path.realpath(os.path.dirname(__file__))
+data_path = os.path.join(script_path, 'data')
 
 class Exportable:
 
