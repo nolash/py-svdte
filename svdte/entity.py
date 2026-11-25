@@ -1,6 +1,10 @@
 import re
 
 from svdte.dte import DTEValue
+from svdte.ident import ident_from_config
+from svdte.act import activity_from_config
+from svdte.loc import location_from_config
+from svdte.config import load_config
 
 re_taxnumber = re.compile('^[0-9]{14}$')
 
@@ -44,7 +48,21 @@ class Entity:
     def validate(self):
         return True
 
-        
+
+    @staticmethod
+#    def from_config_path(config_dir='./config', activity_type=ActivityType.PRIMARY):
+    def from_config_path(config_dir='./config'):
+        cfg = load_config(config_dir)
+        ident = ident_from_config(cfg)
+        loc = location_from_config(cfg)
+        o = Entity(
+                name=cfg.get('SELF_NAME'),
+                email=cfg.get('SELF_EMAIL'),
+                phone=cfg.get('SELF_PHONE'),
+                country=loc.country,
+                )
+        return o
+
 
 class TaxEntity(Entity):
 
@@ -76,6 +94,24 @@ class TaxEntity(Entity):
         return r
 
 
+    @staticmethod
+    def from_config_path(config_dir): 
+        cfg = load_config(config_dir)
+        ident = ident_from_config(cfg)
+        act = activity_from_config(cfg)
+        loc = location_from_config(cfg)
+        return TaxEntity(
+            name=cfg.get('SELF_NAME'),
+            email=cfg.get('SELF_EMAIL'),
+            phone=cfg.get('SELF_PHONE'),
+            registry_number=cfg.get('SELF_REGISTRY_NUMBER'),
+            tax_number=cfg.get('SELF_TAX_NUMBER'),
+            ident=ident,
+            location=loc,
+            activity=act,
+            )
+
+
     def __str__(self):
         s = 'TaxEntity "{}" NIT {} NRC {}'.format(self.name, self.nit, self.nrc)
         return s
@@ -88,3 +124,22 @@ class SelfEntity(TaxEntity):
         o['codEstable'] = None
         o['codPuntoVenta'] = None
         return o
+
+
+    @staticmethod
+    def from_config_path(config_dir): 
+        cfg = load_config(config_dir)
+        ident = ident_from_config(cfg)
+        act = activity_from_config(cfg)
+        loc = location_from_config(cfg)
+        return SelfEntity(
+            name=cfg.get('SELF_NAME'),
+            email=cfg.get('SELF_EMAIL'),
+            phone=cfg.get('SELF_PHONE'),
+            registry_number=cfg.get('SELF_REGISTRY_NUMBER'),
+            tax_number=cfg.get('SELF_TAX_NUMBER'),
+            country='SV',
+            ident=ident,
+            location=loc,
+            activity=act,
+            )

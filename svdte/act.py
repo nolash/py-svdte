@@ -17,3 +17,10 @@ class Activity:
             raise ValueError('not a valid activity code type')
         self.code = v[1]
         self.desc = v[2]
+
+
+def activity_from_config(cfg, activity_type=ActivityType.PRIMARY):
+    k = "ACTIVITY_" + activity_type.value.upper()
+    v = cfg.get(k)
+    v = 'ACT_' + v
+    return Activity(v)

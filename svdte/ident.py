@@ -20,3 +20,10 @@ class Ident:
     def validate(self, k, v):
         # raise ValueError if not valid
         return True
+
+
+def ident_from_config(cfg):
+    s = cfg.get('IDENT_TYP')
+    ident_typ = getattr(IdentType, s.upper())
+    ident_uid = cfg.get('IDENT_UID')
+    return Ident(ident_typ, ident_uid)
