@@ -4,6 +4,8 @@ import logging
 
 from svdte.context import Context
 from svdte.entity import Entity, TaxEntity
+from svdte.dte import DTE, DTEType, DTEValue
+from svdte.tax import Tax
 
 logging.basicConfig(level=logging.WARNING)
 logg = logging.getLogger()
@@ -30,3 +32,54 @@ if args.r:
         bob = Entity.from_config_path(args.r)
     else:
         bob = TaxEntity.from_config_path(args.r)
+
+o = DTE(DTEType.CCFE, ctx.emitter(), recipient=bob)
+
+tax = Tax(DTEValue.TAX_VAT)
+i = 0
+v = []
+z = 0.0
+while True:
+    s = input('line {} amount: '.format(i))
+    if len(s) == 0:
+        break
+    amount = float(s)
+    logg.info('amount {}'.format(amount))
+    description = input('line {} description: '.format(i))
+    o.add_line(amount, description, '0', service=True, tax=tax)
+    i += 1
+    z += amount
+
+i = 0
+prompt = "payment type:\n\n"
+payment_types = [('cash', None,), ('bitcoin', None,), ('other crypto', 'shitcoin',), ('bank transfer', 'bank',), ('other', None,)]
+for v in payment_types:
+    i += 1
+    prompt += "{}) {}\n".format(i, v[0])
+
+s = ''
+while s == '':
+    s = input(prompt)
+    i = int(s)
+    if i < 1 and i > 4:
+        logg.error('invalid value ' + str(i))
+        s = ''
+
+k = None
+v = payment_types[int(s)]
+if v[1] == None:
+    k = v[0].upper()
+else:
+    k = v[1].upper()
+
+k = "PAY_" + k
+payment_type = getattr(DTEValue, k)
+o.add_payment(payment_type, z)
+
+# sane defaults
+o.set(DTEValue.ENV_PROD)
+o.set(DTEValue.MODEL_PRIMARY)
+o.set(DTEValue.TRANSMIT_NORMAL)
+o.set(DTEValue.COND_SETTLED)
+
+print(o.export())

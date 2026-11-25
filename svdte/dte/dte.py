@@ -10,6 +10,7 @@ from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEV
 
 zero_uuid = '00000000-0000-0000-0000-000000000000'
 
+default_tax = DTEValue.TAX_VAT
 
 # TODO: This should be solved through reverse lookup from code to key
 class DTECtrl(enum.Enum):
@@ -47,7 +48,6 @@ class DTELine:
         self.unit = unit
         self.qty = float(quantity)
         self.cost = float(unitprice)
-        self.typ = []
         if tax == None:
             tax = default_tax
         self.tax = tax
@@ -58,7 +58,7 @@ class DTELine:
                 self.typ = DTEValue.PROD_BOTH
             else:
                 self.typ = DTEValue.PROD_SERVICE
-        if len(self.typ) == 0:
+        if self.typ == None:
             self.typ = DTEValue.PROD_OTHER
         unitprice = round(self.cost, 2)
         self.total = round(unitprice * self.qty, 2)
@@ -124,6 +124,11 @@ class DTE(Exportable):
         return 'DTE-03-{}000P001-000000000000001'.format(est, doc, est)
 
 
+    def get_uu(self):
+        s = str(self.uu)
+        return s.upper()
+
+
     def get_type(self):
         return self.typ
 
@@ -156,7 +161,7 @@ class DTE(Exportable):
                 'version': version,
                 'ambiente': self.v[env],
                 'numeroControl': self.get_ctrl(),
-                'codigoGeneracion': zero_uuid,
+                'codigoGeneracion': self.get_uu(),
                 'tipoDte': self.v[doc],
                 'tipoModelo': int(self.v[mod]),
                 'tipoOperacion': int(self.v[trans]),

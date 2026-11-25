@@ -2,10 +2,10 @@ import enum
 
 
 class IdentType(enum.Enum):
-    CITIZENCARD = 'IDENT_CITIZEN'
-    RESIDENTCARD = 'IDENT_RESIDENT'
+    CITIZEN = 'IDENT_CITIZEN'
+    RESIDENT = 'IDENT_RESIDENT'
     PASSPORT = 'IDENT_PASSPORT'
-    UNKNOWN = 'IDENT_OTHER'
+    OTHER = 'IDENT_OTHER'
 
 
 class Ident:
