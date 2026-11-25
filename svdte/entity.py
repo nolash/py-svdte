@@ -6,7 +6,7 @@ from svdte.act import activity_from_config
 from svdte.loc import location_from_config
 from svdte.config import load_config
 
-re_taxnumber = re.compile('^[0-9]{14}$')
+re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
 
 
 def normalize_taxnumber(v):
