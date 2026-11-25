@@ -1,0 +1,3 @@
+24	1	EVENT_ERR	Error validation
+24	2	EVENT_RESCIND	Invalidate operation
+24	3	EVENT_OTHER	Other event

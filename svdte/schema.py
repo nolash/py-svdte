@@ -7,6 +7,8 @@ from svdte.dte.registry import data_path
 from svdte.dte import DTEType
 
 
+schema_validate = validate
+
 schema_path = os.path.join(data_path, 'schema')
 schemafiles = {
     DTEType.CCFE: 'v4/fe-ccf-v4.json',
@@ -64,6 +66,3 @@ def schema_to_template(schema):
 def schema_file_to_template(schema_file):
     o = schema_file_to_dict(schema_file)
     return dict_to_values(o)
-
-
-

@@ -48,10 +48,29 @@ f.close()
 fieldcount = i
 DTECat = enum.Enum('DTECat', fieldidx)
 
+item_path = os.path.join(data_path, 'values.csv')
+if not os.path.exists(item_path):
+    i = 0
+    fw = open(item_path, 'w')
+    for i in range(1, fieldcount+1):
+        s = str(i) + '.csv'
+        fp = os.path.join(data_path, 'values', s)
+        try:
+            fr = open(fp, 'r')
+        except FileNotFoundError:
+            logg.warning('values file {} not found'.format(s))
+            continue
+        while True:
+            v = fr.read()
+            if len(v) == 0:
+                break
+            fw.write(v)
+        fr.close()
+    fw.close()
+            
 
 i = 0
 vals = {}
-item_path = os.path.join(data_path, 'values.csv')
 f = open(item_path, 'r')
 while True:
     i += 1

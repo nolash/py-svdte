@@ -3,6 +3,8 @@ import json
 import logging
 from json import encoder
 
+from .schema import schema_for, schema_validate
+
 logg = logging.getLogger('base')
 
 encoder.FLOAT_REPR = lambda o: format(o, '.2f')
@@ -30,5 +32,5 @@ class Exportable:
     def __schema_validate(self, o):
         typ = self.get_type()
         schema = schema_for(typ)
-        validate(instance=o, schema=schema)
+        schema_validate(instance=o, schema=schema)
         return o

@@ -1,0 +1,5 @@
+5	1	CONTINGENT_MH	MH not available
+5	2	CONTINGENT_EMITTER	Emitter system not available
+5	3	CONTINGENT_EMITTER_INET	Emitter no internet
+5	4	CONTINGENT_EMITTER_POWER	Emitter no power
+5	5	CONTINGENT_CUSTOM	Issue explained with up to 500 characters

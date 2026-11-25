@@ -1,0 +1,11 @@
+17	01	PAY_CASH	Cash
+17	02	PAY_CARD_DEBIT	Debit card
+17	03	PAY_CARD_CREDIT	Credit card
+17	04	PAY_CARD_CHEQUE	Cheque
+17	05	PAY_BANK	Bank transfer
+17	08	PAY_E_MONEY	E-money
+17	11	PAY_BITCOIN	Bitcoin
+17	12	PAY_SHITCOIN	Other crypto
+17	13	PAY_ACCOUNTED	Other crypto
+17	14	PAY_GIRO	Giro transfer
+17	99	PAY_OTHER	Other type of payment

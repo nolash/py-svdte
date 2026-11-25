@@ -1,3 +1,6 @@
+from svdte.dte import DTEValue
+
+
 class Location:
 
     def __init__(self, country, address=None):
@@ -29,10 +32,13 @@ class DomesticLocation(Location):
 def location_from_config(cfg, domestic=True):
     loc = None
     if domestic:
+        district = cfg.get('LOCATION_DISTRICT')
+        municipality = cfg.get('LOCATION_MUNICIPALITY')
+        department = cfg.get('LOCATION_DEPARTMENT')
         loc = DomesticLocation(
-                cfg.get('LOCATION_DISTRICT'),
-                cfg.get('LOCATION_MUNICIPALITY'),
-                cfg.get('LOCATION_DEPARTMENT'),
+                getattr(DTEValue, district),
+                getattr(DTEValue, municipality),
+                getattr(DTEValue, department),
                 address=cfg.get('LOCATION_ADDRESS'),
                     )
     else:

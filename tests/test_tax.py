@@ -10,7 +10,7 @@ class TestValues(unittest.TestCase):
 
     def test_split(self):
         o = Tax(DTEValue.TAX_VAT)
-        r = o.split(12.34)
+        r = o.apply(12.34)
         self.assertEqual(r[0], 10.74)
         self.assertEqual(r[1], 1.60)
 

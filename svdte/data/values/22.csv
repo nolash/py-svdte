@@ -1,0 +1,5 @@
+22	36	IDENT_TAX	Tax number
+22	13	IDENT_CITIZEN	Citizen number
+22	37	IDENT_OTHER	Other identification document
+22	03	IDENT_PASSPORT	Passport
+22	02	IDENT_RESIDENT	Resident card

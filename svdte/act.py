@@ -22,5 +22,4 @@ class Activity:
 def activity_from_config(cfg, activity_type=ActivityType.PRIMARY):
     k = "ACTIVITY_" + activity_type.value.upper()
     v = cfg.get(k)
-    v = 'ACT_' + v
     return Activity(v)
