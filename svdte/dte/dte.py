@@ -57,7 +57,7 @@ class DTEPayment:
     def serialize(self):
         o = {
                 "codigo": self.typ.value[1],
-                "montoPago": round(self.val, 2),
+                "montoPago": round(self.value, 2),
                 "plazo": None,
                 "referencia": "",
                 "periodo": None,
@@ -104,6 +104,7 @@ class DTELine:
         if tax == None:
             tax = default_tax
         self.tax = tax
+        self.typ = None
         if goods:
             self.typ = DTEValue.PROD_GOODS
         if service:
