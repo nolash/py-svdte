@@ -2,14 +2,30 @@ from svdte.dte import DTEValue
 
 
 class Location:
+    """Represents an arbitrary geographical location.
 
+    It is used to define location of non-domiciled entities.
+
+    :param country: A ISO-8336 two-letter country code.
+    :type country: str
+    """
     def __init__(self, country, address=None):
         self.cntr = country
         self.addr = address
 
 
 class DomesticLocation(Location):
+    """Represents a domiciled location.
 
+    Administrative locations have a dedicated vocabularu, which will be used here.
+
+    :param district: The "distrito" part of the location.
+    :type district: :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte.DTECat.DISTRICT`, corresponding to `CAT-008`.
+    :param municipality: The "municipio" part of the location.
+    :type municipality: :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte.DTECat.MUNICIPAL`, corresponding to `CAT-013`.
+    :param district: The "department" part of the location.
+    :type district: :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte.DTECat.DEP`, corresponding to `CAT-012`.
+    """
     def __init__(self, district, municipality, department, address=None):
         super(DomesticLocation, self).__init__('SV', address=address)
         self.dstr = district
@@ -17,6 +33,17 @@ class DomesticLocation(Location):
         self.dept = department
 
 
+    """Create a dict object mapped to the *location* part of the json-schema of the DTE entity.
+
+    :return: Serialized location.
+    :rtype: dict
+
+    .. note:
+        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+    .. seealso::
+        py:class:`svdte.dte.Exportable`
+    """
     def serialize(self):
         addr = self.addr
         if addr == None:
@@ -28,6 +55,15 @@ class DomesticLocation(Location):
                 "complemento": addr,
                 }
 
+"""Instantiate a location object from a configuation object.
+
+:param cfg: Configuration to read from.
+:type cfg: :py:class:`svdte.config.Cfg`
+:param domestic: Whether or not the location is domestic.
+:type domestic: boolean
+:return: Identification or nothing.
+:rtype: :py:class:`svdte.loc.Location` or :py:class:`svdte.loc.DomesticLocation` dependng.
+"""
 
 def location_from_config(cfg, domestic=True):
     loc = None
