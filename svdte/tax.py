@@ -19,6 +19,18 @@ class Tax:
         self.tax = 0.0
 
 
+    def get_gross(self):
+        return self.gross
+
+
+    def get_net(self):
+        return self.net
+
+
+    def get_tax(self):
+        return self.tax
+
+
     def apply(self, v):
         gross = round(float(v), 2)
         self.gross += gross

@@ -48,7 +48,6 @@ while True:
     description = input('line {} description: '.format(i))
     o.add_line(amount, description, '0', service=True, tax=tax)
     i += 1
-    z += amount
 
 i = 0
 prompt = "payment type:\n\n"
@@ -74,7 +73,7 @@ else:
 
 k = "PAY_" + k
 payment_type = getattr(DTEValue, k)
-o.add_payment(payment_type, z)
+o.add_payment(payment_type, tax.get_gross())
 
 # sane defaults
 o.set(DTEValue.ENV_PROD)

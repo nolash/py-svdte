@@ -121,7 +121,7 @@ class DTE(Exportable):
         doc = int(self.v[int(DTECat.DOC.value)])
         v = self.v[int(DTECat.EST.value)]
         est = getattr(DTECtrl, 'EST' + v).value
-        return 'DTE-03-{}000P001-000000000000001'.format(est, doc, est)
+        return 'DTE-03-{}000P001-000000000000001'.format(est)
 
 
     def get_uu(self):
