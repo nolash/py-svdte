@@ -12,8 +12,17 @@ zero_uuid = '00000000-0000-0000-0000-000000000000'
 
 default_tax = DTEValue.TAX_VAT
 
-# TODO: This should be solved through reverse lookup from code to key
 class DTECtrl(enum.Enum):
+    """Control identfiers for _Número de Control_.
+    
+    Corresponds to `svdte.dte.DTECat.EST`.
+
+    Concerns the first character of third character group in the _Número de Control_ (The `X` in `DTE-03-X000....`).
+
+    The enumeration keys are mapped to values from `CAT-009` in *Catálogos Facturicación Electrónica*.
+
+    .. todo:: Generate dynamically from the csv source file.
+    """
     EST01 = 'S'
     EST02 = 'M'
     EST04 = 'B'
@@ -21,12 +30,30 @@ class DTECtrl(enum.Enum):
    
 
 class DTEPayment:
+    """Instantiates a payment object to include in a DTE asset.
 
-    def __init__(self, typ, val):
+    :param typ: The form of payment
+    :type typ: A DTEValue with prefix DTECat.PAY
+    :param val: the float value of a payment.
+    :type val: float
+
+    .. seealso::
+        :meth:`svdte.dte.DTE.add_payment`.
+    """
+    def __init__(self, typ, value):
         self.typ = typ
-        self.val = float(val)
+        self.value = float(value)
+        self.value = round(self.value, 2)
 
 
+    """Create a dict object mapped to the payment part of the json-schema of the DTE.
+
+    :return: Serialized payment.
+    :rtype: dict
+
+    .. note:
+        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+    """
     def serialize(self):
         o = {
                 "codigo": self.typ.value[1],
@@ -39,8 +66,34 @@ class DTEPayment:
 
 
 class DTELine:
+    """A single invoice line item.
 
-    def __init__(self, num, unitprice, localcode, desc, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+    If both `goods` and `services` are set to true, the :py:enum:`svdte.dte.DTEValue.PROD_BOTH` with be used as product type.
+
+    The numeric index is automatucally 
+    :param num: The numeric index of the item in the DTE. Must be serial and unique within every single DTE.
+    :type num: int
+    :param unitprice: The price of the unit defined in the line item. 
+    :type unitprice: float
+    :param localcode: The code the *emitter* uses to reference the product.
+    :type localcode: str
+    :param desc: Textual description of the line item.
+    :type desc: str
+    :param quantity: The quantity of units in the line item. Defaults to 1.
+    :type quantity: float
+    :param unit: The type of unit in the line item.
+    :type unit: A `svdte.DTEValue` of type DTECat.UNIT
+    :param goods: Whether the type of line item product is considered as "goods."
+    :type goods: boolean
+    :param service: Whether the type of line item product is considered as "services."
+    :type service: boolean
+    :param tax: A tax object to include. Required for all invoices.
+    :type tax: :py:class:`svdte.tax.Tax`
+
+    .. seealso::
+        :meth:`svdte.dte.DTE.add_line`.
+    """
+    def __init__(self, num, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
         self.code = localcode
         self.uu = uuid.uuid4()
         self.num = int(num)
@@ -64,6 +117,14 @@ class DTELine:
         self.total = round(unitprice * self.qty, 2)
 
 
+    """Create a dict object mapped to the payment part of the json-schema of the DTE.
+
+    :return: Serialized payment.
+    :rtype: dict
+
+    .. note:
+        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+    """
     def serialize(self):
         unitprice = round(self.cost, 2)
         o = {
@@ -89,9 +150,24 @@ class DTELine:
 
 
 class DTE(Exportable):
-
     account_unit = 'USD'
-    
+
+    """A representation of a DTE asset.
+
+    This is the primary interface for producing DTE assets. The object knows how to export itself to JSON, and contains methods to set all necessary fields.
+
+    Not all types of DTE have a *recipient*. For those who do, the parameter is mandatory.
+
+    :param typ: The type of DTE to generate.
+    :type typ: `svdte.dte.DTEValue` of type `svdte.dte.DTECat.DOC`
+    :param emitter: The *emitter* entity of the DTE.
+    :type emitter: :py:class:`svdte.entity.SelfEntity`.
+    :param recipient: The *recipient* entity of the DTE.
+    :type recipient: :py:class:`svdte.entity.Entity` or :py:class:`svdte.entity.TaxEntity`
+
+    .. todo::
+        For now only CCFE type DTEs have been tested.
+    """
     def __init__(self, typ, emitter, recipient=None):
         k = typ.value
         logg.debug('New document ' + k)
@@ -110,13 +186,18 @@ class DTE(Exportable):
         self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
         self.k = fields[typ.name]
         self.dt = None
-        self.accountunit = "USD"
         self.emit = emitter
         self.rcpt = recipient
         self.lines = []
         self.pay = []
 
+    """Return the *Número de Control* of the DTE asset.
 
+    Sets the first character of the third group to value corresponding to the :py:enum:`svdte.dte.DTECat.EST` value set.
+
+    :returns: Número de Control
+    :rtype: str
+    """
     def get_ctrl(self):
         doc = int(self.v[int(DTECat.DOC.value)])
         v = self.v[int(DTECat.EST.value)]
@@ -124,15 +205,41 @@ class DTE(Exportable):
         return 'DTE-03-{}000P001-000000000000001'.format(est)
 
 
+    """Return the *Código de Generación* of the DTE asset.
+
+    The unique identifier of the DTE asset is set automatically on instantiation of the object.
+
+    :returns: A uuid string.
+    :rtype: str
+
+    .. todo::
+        Make the UUID value deterministic according to a seed and the values set.
+    """
     def get_uu(self):
         s = str(self.uu)
         return s.upper()
 
 
+    """Returns the type set in the `typ` parameter oon instantiation.
+
+    :returns: DTE type
+    :rtype: :py:enum:`py:enum:svdte.dte.DTEValue` of type :py:enum:`svdte.dte.DTECat.DOC`.
+    """
     def get_type(self):
         return self.typ
 
 
+    """Validate whether or not a value is valid for the type of DTE asset.
+
+    Called by :meth:`set` 
+
+    :param v: The enumerated value to check
+    :type v: :py:enum:`svdte.dte.DTEValue`
+    :param replace: Ignore already set value matching the :py:enum:`svdte.dte.DTECat`.
+    :type replace: boolean
+    :raises PermissionError: Value for the category has already been set, and replace is `False`.
+    :raises ValueError: Value is not valid for the DTE type.
+    """
     def validate(self, v, replace=False):
         k = int(v.value[0])
         if k not in self.k:
@@ -143,6 +250,18 @@ class DTE(Exportable):
         return v
 
 
+    """Set a value for the DTE asset.
+
+    :param o: The enumerated value to set.
+    :type o: :py:enum:`svdte.dte.DTEValue`
+    :param replace: Replace any existing value matching the :py:enum:`svdte.dte.DTECat`.
+    :type replace: boolean
+    :raises PermissionError: from :meth:validate
+    :raises ValueError: from :meth:validate
+
+    .. seealso::
+        :meth:validate
+    """
     def set(self, o, replace=False):
         o = self.validate(o, replace=replace)
         k = o.value[0]
@@ -150,6 +269,15 @@ class DTE(Exportable):
         self.v[k] = v
 
 
+    """Create a dict object mapped to the payment part of the json-schema of the DTE.
+
+    This will call :meth:serialize on all serializable objects set on the DTE asset, including instances of `Entity`, `Tax` and `DTEPayment`.
+
+    It also applies the current `datetime` as the time and date for invoice emission.
+
+    :returns: The serialized DTE asset.
+    :rtype: dict
+    """
     def serialize(self):
         self.dt = datetime.datetime.now(datetime.timezone.utc)
         version = 4
@@ -236,12 +364,34 @@ class DTE(Exportable):
         return o
 
 
+    """Add a invoice line item to the DTE asset.
+
+    Creates a :py:class:`svdte.dte.DTELine` with the given values.
+
+    Associates it with the DTE asset, and assigns it the next available sequence number.
+
+    See :py:class:`svdte.dte.DTELine` for a description of the parameters.
+
+    .. seealso::
+        :py:class:`svdte.dte.DTELine`
+    """
     def add_line(self, value, desc, localcode, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
         i = len(self.lines) + 1
         o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax)
         self.lines.append(o)
 
 
+    """Add a payment to the DTE asset.
+
+    Creates :py:class:`svdte.dte.DTEPayment` with the given values.
+
+    Associates it with the DTE asset.
+
+    See :py:class:`svdte.dte.DTEPayment` for a description of the parameters.
+
+    .. seealso::
+        :py:class:`svdte.dte.DTEPayment`
+    """
     def add_payment(self, typ, value):
         o = DTEPayment(typ, value)
         self.pay.append(o)

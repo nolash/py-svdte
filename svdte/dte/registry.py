@@ -8,6 +8,14 @@ logg = logging.getLogger('dte')
 
 
 class DTEType(enum.Enum):
+    """DTE asset type.
+
+    Corresponds to `svdte.dte.DTECat.DOC`.
+
+    The enumeration keys are mapped to values from `CAT-002` in *Catálogos Facturicación Electrónica*.
+
+    .. todo:: Generate dynamically from the csv source file.
+    """
     FE = 'Anonymous invoice'
     CCFE = 'Fiscal invoice with VAT'
     FSEE = 'Fiscal invoice without VAT'
