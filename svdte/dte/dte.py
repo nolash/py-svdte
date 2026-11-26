@@ -1,7 +1,3 @@
-"""This is module svdte.dte
-
-"""
-
 import json
 import os
 import enum
@@ -25,7 +21,8 @@ class DTECtrl(enum.Enum):
 
     The enumeration keys are mapped to values from `CAT-009` in *Catálogos Facturicación Electrónica*.
 
-    .. todo:: Generate dynamically from the csv source file.
+    .. todo::
+        Generate dynamically from the csv source file.
 
     """
     EST01 = 'S'
@@ -104,7 +101,7 @@ class DTELine:
         :meth:`svdte.dte.DTE.add_line`.
 
     """
-    def __init__(self, num, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+    def __init__(self, num, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None, fiscal=True):
         self.code = localcode
         self.uu = uuid.uuid4()
         self.num = int(num)
@@ -112,6 +109,7 @@ class DTELine:
         self.unit = unit
         self.qty = float(quantity)
         self.cost = float(unitprice)
+        self.fiscal = fiscal
         if tax == None:
             tax = default_tax
         self.tax = tax
@@ -157,8 +155,9 @@ class DTELine:
             'tributos': [self.tax.typ.value[1]],
             'psv': 0,
             'noGravado': 0,
-
             }
+        if not self.fiscal:
+            o['ivaItem'] = self.tax.tax_for(self.total)
         return o
 
 
@@ -224,7 +223,7 @@ class DTE(Exportable):
         doc = int(self.v[int(DTECat.DOC.value)])
         v = self.v[int(DTECat.EST.value)]
         est = getattr(DTECtrl, 'EST' + v).value
-        return 'DTE-03-{}000P001-000000000000001'.format(est)
+        return 'DTE-{:02d}-{}000P001-000000000000001'.format(doc, est)
 
 
     def get_uu(self):
@@ -308,6 +307,8 @@ class DTE(Exportable):
         """
         self.dt = datetime.datetime.now(datetime.timezone.utc)
         version = 4
+        if self.typ in [DTEType.FE, DTEType.FSEE]:
+            version = 2
         env = int(DTECat.ENV.value)
         doc = int(DTECat.DOC.value)
         mod = int(DTECat.MODEL.value)
@@ -335,9 +336,10 @@ class DTE(Exportable):
                 }
         emitter = self.emit.serialize()
         o['emisor'] = emitter
+        rcpt = None
         if self.typ in [DTEType.CCFE, DTEType.FSEE]:
             rcpt = self.rcpt.serialize()
-            o['receptor'] = rcpt
+        o['receptor'] = rcpt
 
         # process all invoice line items
         lines = []
@@ -374,7 +376,6 @@ class DTE(Exportable):
                 'totalDescu': 0,
                 'subTotal': z_net,
                 'subTotalVentas': z_net,
-                'ivaPerci': 0,
                 'ivaRete': 0,
                 'observaciones': None,
                 'montoTotalOperacion': z_gross,
@@ -387,6 +388,12 @@ class DTE(Exportable):
                 'pagos': payments,
                 'numPagoElectronico': None,
             }
+
+        if self.typ in [DTEType.CCFE, DTEType.FSEE]:
+                o['resumen']['ivaPerci'] = 0
+
+        if self.typ in [DTEType.FE]:
+                o['resumen']['totalIva'] = z_tax[k].tax
 
         return o
 
@@ -405,7 +412,10 @@ class DTE(Exportable):
 
         """
         i = len(self.lines) + 1
-        o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax)
+        fiscal = True
+        if self.typ in [DTEType.FE]:
+            fiscal = False
+        o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax, fiscal=fiscal)
         self.lines.append(o)
 
 

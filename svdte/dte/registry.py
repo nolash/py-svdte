@@ -14,13 +14,16 @@ class DTEType(enum.Enum):
 
     The enumeration keys are mapped to values from `CAT-002` in *Catálogos Facturicación Electrónica*.
 
-    .. todo:: Generate dynamically from the csv source file.
+    .. todo::
+        Generate dynamically from the csv source file.
+
     """
     FE = 'Anonymous invoice'
     CCFE = 'Fiscal invoice with VAT'
     FSEE = 'Fiscal invoice without VAT'
     CDE = 'Donation'
     CDR = 'Withholding'
+
 
 script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, '..', 'data')

@@ -57,6 +57,11 @@ class Tax:
         return self.tax
 
 
+    def tax_for(self, v):
+        taxdelta = v * (self.pct / 100)
+        return round(float(taxdelta), 2)
+
+
     def apply(self, v):
         """Apply a value to the running total and tax calculation.
 

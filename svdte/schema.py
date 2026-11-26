@@ -3,12 +3,14 @@
 """
 import json
 import os
+import logging
 
 from jsonschema import validate
 
 from svdte.dte.registry import data_path
 from svdte.dte import DTEType
 
+logg = logging.getLogger('schema')
 
 schema_validate = validate
 
@@ -38,7 +40,9 @@ def schema_for(typ):
         :py:class:`svdte.base.Exportable`
 
     """
-    fp = os.path.join(schema_path, schemafiles[typ])
+    schemafile = schemafiles[typ]
+    logg.debug('retrieving schema {}'.format(schemafile))
+    fp = os.path.join(schema_path, schemafile)
     f = open(fp, 'r')
     o = json.load(f)
     f.close()

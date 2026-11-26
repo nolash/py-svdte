@@ -17,6 +17,7 @@ class Context:
         self.o = entity
         self.rcpt = None
 
+
     def from_config_path(config_dir='.config'):
         """Instantiate emitter from configuration file.
 
@@ -26,7 +27,7 @@ class Context:
         :rtype: :py:class:`svdte.context.Context`
 
         """
-       o = SelfEntity.from_config_path(config_dir)
+        o = SelfEntity.from_config_path(config_dir)
         ctx = Context(o)
         return ctx
 

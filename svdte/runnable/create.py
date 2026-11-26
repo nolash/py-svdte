@@ -15,7 +15,7 @@ argp.add_argument('-c', type=str, default='.config', help='Configuation director
 argp.add_argument('-r', type=str, help='Read recipient from directory')
 argp.add_argument('-u', action='store_true', help='Unregistered recipient')
 argp.add_argument('-v', action='count', default=0, help='Verbosity')
-argp.add_argument('-t', type=str, default='ccfe', choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
+argp.add_argument('-t', type=str, choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
 args = argp.parse_args()
 
 if args.v == 1:
@@ -26,14 +26,24 @@ elif args.v > 1:
 ctx = Context.from_config_path(args.c)
 logg.debug(ctx)
 
+typ = None
+if args.t == None:
+    if args.u:
+        typ = getattr(DTEType, 'FE') 
+    else:
+        typ = getattr(DTEType, 'CCFE') 
+else:
+    typ = getattr(DTEType, args.t.upper())
+if args.u and typ in [DTEType.CCFE]:
+    raise ValueError('Unregistered entity with DTE saset only for registered.')
+
 bob = None
 if args.r:
     if args.u:
         bob = Entity.from_config_path(args.r)
     else:
         bob = TaxEntity.from_config_path(args.r)
-
-o = DTE(DTEType.CCFE, ctx.emitter(), recipient=bob)
+o = DTE(typ, ctx.emitter(), recipient=bob)
 
 tax = Tax(DTEValue.TAX_VAT)
 i = 0

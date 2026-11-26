@@ -30,6 +30,7 @@ class Ident:
         self.value = value
         self.desc = None
 
+
     def validate(self, k, v):
         """Validate all values set on the entity.
 
@@ -41,6 +42,14 @@ class Ident:
 
         """
         return True
+
+
+    def get_typ(self):
+        return self.typ
+
+
+    def get_value(self):
+        return self.value
 
 
 def ident_from_config(cfg):

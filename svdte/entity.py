@@ -93,9 +93,18 @@ class Entity:
         """
         o = {}
         o['nombre'] = self.name
-        o['nombreComercial'] = None
         o['correo'] = self.email
         o['telefono'] = self.phone
+        typ = None
+        num = 'X'
+        if self.ident == None:
+            typ = DTEValue.IDENT_OTHER
+        else:
+            typ == self.ident.get_typ()
+            if typ == None:
+                typ = DTEValue.IDENT_OTHER
+            else:
+                num = self.ident.get_value()
         return o
 
 
@@ -125,7 +134,7 @@ class Entity:
             :py:class:`svdte.config.Cfg`
 
         """
-        cfg = load_config(config_dir)
+        cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
         loc = location_from_config(cfg)
         o = Entity(
@@ -181,6 +190,7 @@ class TaxEntity(Entity):
         o = super(TaxEntity, self).serialize()
         o['nrc'] = self.nrc
         o['nit'] = self.nit
+        o['nombreComercial'] = self.name
         o['direccion'] = self.loc.serialize()
         o['codActividad'] = self.act.code
         o['descActividad'] = self.act.desc
@@ -214,7 +224,7 @@ class TaxEntity(Entity):
             :py:class:`svdte.config.Cfg`
 
         """
-        cfg = load_config(config_dir)
+        cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
         loc = location_from_config(cfg)
@@ -274,7 +284,7 @@ class SelfEntity(TaxEntity):
     """
     @staticmethod
     def from_config_path(config_dir): 
-        cfg = load_config(config_dir)
+        cfg = load_config(config_dir, env_prefix='SVDTE')
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
         loc = location_from_config(cfg)

@@ -11,7 +11,7 @@ class Location:
 
     """
     def __init__(self, country, address=None):
-        self.cntr = country
+        self.country = country
         self.addr = address
 
 
