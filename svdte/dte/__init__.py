@@ -1,3 +1,6 @@
+"""Defines types, values, categories and classes for DTE assets.
+
+"""
 import os
 import enum
 

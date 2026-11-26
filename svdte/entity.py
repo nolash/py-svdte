@@ -10,29 +10,31 @@ re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
 re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
 
 
-"""Strip tax number (NIT) of non-numeric parts, and validate the value.
-
-:param v: Tax number
-:type v: str
-:raises ValueError: Invalid tax number value
-:return: Normalized tax number
-:rtype: int
-"""
 def normalize_taxnumber(v):
+    """Strip tax number (NIT) of non-numeric parts, and validate the value.
+
+    :param v: Tax number
+    :type v: str
+    :raises ValueError: Invalid tax number value
+    :return: Normalized tax number
+    :rtype: int
+
+    """
     r = v.replace('-', '')
     if not re_taxnumber.match(r):
         raise ValueError('invalid tax number: ' + v)
     return r
 
-"""Strip tax number (NIT) of non-numeric parts, and validate the value.
-
-:param v: Tax number
-:type v: str
-:raises ValueError: Invalid tax number value
-:return: Normalized registry number
-:rtype: int
-"""
 def normalize_registrynumber(v):
+    """Strip tax number (NIT) of non-numeric parts, and validate the value.
+
+    :param v: Tax number
+    :type v: str
+    :raises ValueError: Invalid tax number value
+    :return: Normalized registry number
+    :rtype: int
+
+    """
     r = v.replace('-', '')
     if not re_registrynumber.match(r):
         raise ValueError('invalid registry number: ' + v)
@@ -65,6 +67,7 @@ class Entity:
 
     .. todo::
         Allow optional use of :py:class:`svdte.loc.Location` to define a non-domiciled location.
+
     """
     def __init__(self, name=None, email=None, phone=None, country=None, ident=None):
         self.name = name
@@ -75,18 +78,19 @@ class Entity:
         self.err = []
 
 
-    """Create a dict object mapped to the *recipient* part of the json-schema of the DTE.
-
-    :return: Serialized payment.
-    :rtype: dict
-
-    .. note:
-        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-
-    .. seealso::
-        py:class:`svdte.dte.Exportable`
-    """
     def serialize(self):
+        """Create a dict object mapped to the *recipient* part of the json-schema of the DTE.
+
+        :return: Serialized payment.
+        :rtype: dict
+
+        .. note:
+            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+        .. seealso::
+            py:class:`svdte.dte.Exportable`
+
+        """
         o = {}
         o['nombre'] = self.name
         o['nombreComercial'] = None
@@ -95,31 +99,32 @@ class Entity:
         return o
 
 
-    """Validate all values set on the entity.
-
-    :return: Whether or not valid.
-    :rtype: boolean
-
-    .. todo::
-        Currently a no-op, always returns True.
-    """
     def validate(self):
+        """Validate all values set on the entity.
+
+        :return: Whether or not valid.
+        :rtype: boolean
+
+        .. todo::
+            Currently a no-op, always returns True.
+
+        """
         return True
 
 
-    """Create an entity from a configuration file.
-
-    :param config_dir: Directory to load configuration from.
-    :type config_dir: str
-    :return: Entity object
-    :rtype: :py:class:`svdte.entity.Entity`
-
-    .. seealso::
-        :py:class:`svdte.config.Cfg`
-    """
     @staticmethod
-#    def from_config_path(config_dir='./config', activity_type=ActivityType.PRIMARY):
     def from_config_path(config_dir='./config'):
+        """Create an entity from a configuration file.
+
+        :param config_dir: Directory to load configuration from.
+        :type config_dir: str
+        :return: Entity object
+        :rtype: :py:class:`svdte.entity.Entity`
+
+        .. seealso::
+            :py:class:`svdte.config.Cfg`
+
+        """
         cfg = load_config(config_dir)
         ident = ident_from_config(cfg)
         loc = location_from_config(cfg)
@@ -145,6 +150,7 @@ class TaxEntity(Entity):
     :type location: :py:class:`svdte.loc.DomesticLocation`
     :param activity: The economic activity of the entity.
     :type actitity: :py:class:`svdte.act.Activity`
+
     """
     def __init__(self, **kwargs):
         country = 'SV'
@@ -159,18 +165,19 @@ class TaxEntity(Entity):
         self.act = kwargs['activity']
 
 
-    """Create a dict object mapped to the *recipient* part of the json-schema of the DTE.
-
-    :return: Serialized payment.
-    :rtype: dict
-
-    .. note:
-        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-
-    .. seealso::
-        py:class:`svdte.dte.Exportable`
-    """
     def serialize(self):
+        """Create a dict object mapped to the *recipient* part of the json-schema of the DTE.
+
+        :return: Serialized payment.
+        :rtype: dict
+
+        .. note:
+            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+        .. seealso::
+            py:class:`svdte.dte.Exportable`
+
+        """
         o = super(TaxEntity, self).serialize()
         o['nrc'] = self.nrc
         o['nit'] = self.nit
@@ -180,31 +187,33 @@ class TaxEntity(Entity):
         return o
 
 
-    """Validate all values set on the entity.
-
-    :return: Whether or not valid.
-    :rtype: boolean
-
-    .. todo::
-        Currently a no-op, always returns True.
-    """
     def validate(self):
+        """Validate all values set on the entity.
+
+        :return: Whether or not valid.
+        :rtype: boolean
+
+        .. todo::
+            Currently a no-op, always returns True.
+
+        """
         r = super(TaxEntity, self).validate()
         return r
 
 
-    """Create the entity from a configuration file.
-
-    :param config_dir: Directory to load configuration from.
-    :type config_dir: str
-    :return: Entity object
-    :rtype: :py:class:`svdte.entity.Entity`
-
-    .. seealso::
-        :py:class:`svdte.config.Cfg`
-    """
     @staticmethod
     def from_config_path(config_dir): 
+        """Create the entity from a configuration file.
+
+        :param config_dir: Directory to load configuration from.
+        :type config_dir: str
+        :return: Entity object
+        :rtype: :py:class:`svdte.entity.Entity`
+
+        .. seealso::
+            :py:class:`svdte.config.Cfg`
+
+        """
         cfg = load_config(config_dir)
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
@@ -230,21 +239,23 @@ class SelfEntity(TaxEntity):
     """Instantiates an *emitter*. The *emitter* is always domiciled.
 
     See :py:class:`svdte.entity.TaxEntity` for description of the paramteres.
+
     """
 
 
-    """Create a dict object mapped to the *emitter* part of the json-schema of the DTE.
-
-    :return: Serialized payment.
-    :rtype: dict
-
-    .. note:
-        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-
-    .. seealso::
-        py:class:`svdte.dte.Exportable`
-    """
     def serialize(self):
+        """Create a dict object mapped to the *emitter* part of the json-schema of the DTE.
+
+        :return: Serialized payment.
+        :rtype: dict
+
+        .. note:
+            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+        .. seealso::
+            py:class:`svdte.dte.Exportable`
+
+        """
         o = super(SelfEntity, self).serialize()
         o['codEstable'] = None
         o['codPuntoVenta'] = None

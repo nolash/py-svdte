@@ -7,6 +7,7 @@ class IdentType(enum.Enum):
     Corresponds to :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte:DTECat.IDENT`.
 
     The enumeration keys are mapped to values from `CAT-022` in *Catálogos Facturicación Electrónica*.
+
     """
     CITIZEN = 'IDENT_CITIZEN'
     RESIDENT = 'IDENT_RESIDENT'
@@ -21,6 +22,7 @@ class Ident:
     :type typ: :py:enum:`svdte.ident.IdentType`
     :param value: The unique value on the documentation source (e.g. passport number).
     :type value: str
+
     """
     def __init__(self, typ, value):
         self.validate(typ, value)
@@ -28,27 +30,28 @@ class Ident:
         self.value = value
         self.desc = None
 
-    
-    """Validate all values set on the entity.
-
-    :return: Whether or not valid.
-    :rtype: boolean
-
-    .. todo::
-        Currently a no-op, always returns True.
-    """
     def validate(self, k, v):
+        """Validate all values set on the entity.
+
+        :return: Whether or not valid.
+        :rtype: boolean
+
+        .. todo::
+            Currently a no-op, always returns True.
+
+        """
         return True
 
 
-"""Instantiate an identification object from a configuation object.
-
-:param cfg: Configuration to read from.
-:type cfg: :py:class:`svdte.config.Cfg`
-:return: Identification or nothing.
-:rtype: None or :py:class:`svdte.ident.Ident`
-"""
 def ident_from_config(cfg):
+    """Instantiate an identification object from a configuation object.
+
+    :param cfg: Configuration to read from.
+    :type cfg: :py:class:`svdte.config.Cfg`
+    :return: Identification or nothing.
+    :rtype: None or :py:class:`svdte.ident.Ident`
+
+    """
     s = cfg.get('IDENT_TYP')
     if s == None:
         return None

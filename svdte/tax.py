@@ -8,6 +8,7 @@ class Tax:
     :param customval: For any case where tax is not explicitly defined by the tax type, an arbitrary percentage can be given here.
     :type customval: int `0 <= n <= 100`
     :raises ValueError: Invalid custom value.
+
     """
     def __init__(self, typ, customval=0):
         self.typ = typ
@@ -26,41 +27,45 @@ class Tax:
         self.tax = 0.0
 
 
-    """Get gross running total.
-
-    :returns: Total
-    :rtype: float
-    """
     def get_gross(self):
+        """Get gross running total.
+
+        :returns: Total
+        :rtype: float
+
+        """
         return self.gross
 
 
-    """Get net running total.
-
-    :returns: Total
-    :rtype: float
-    """
     def get_net(self):
+        """Get net running total.
+
+        :returns: Total
+        :rtype: float
+
+        """
         return self.net
 
 
-    """Get tax running total.
-
-    :returns: Total
-    :rtype: float
-    """
     def get_tax(self):
+        """Get tax running total.
+
+        :returns: Total
+        :rtype: float
+
+        """
         return self.tax
 
 
-    """Apply a value to the running total and tax calculation.
-
-    :param v: The value to apply
-    :type v: float
-    :return: The net value aswell as the tax split of the value given.
-    :rtype: tuple(float, float)
-    """
     def apply(self, v):
+        """Apply a value to the running total and tax calculation.
+
+        :param v: The value to apply
+        :type v: float
+        :return: The net value aswell as the tax split of the value given.
+        :rtype: tuple(float, float)
+
+        """
         gross = round(float(v), 2)
         self.gross += gross
         taxdelta = gross * (self.pct / 100)
@@ -71,18 +76,19 @@ class Tax:
         return (net, taxdelta,)
 
 
-    """Create a dict object mapped to the tax part of the json-schema of the DTE.
-
-    :return: Serialized tax and running total.
-    :rtype: dict
-
-    .. seealso::
-        py:class:`svdte.dte.Exportable`
-
-    .. note:
-        Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-    """
     def serialize(self):
+        """Create a dict object mapped to the tax part of the json-schema of the DTE.
+
+        :return: Serialized tax and running total.
+        :rtype: dict
+
+        .. seealso::
+            py:class:`svdte.dte.Exportable`
+
+        .. note:
+            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+        """
         o = {
                 "codigo": self.typ.value[1],
                 "descripcion": self.typ.value[2],

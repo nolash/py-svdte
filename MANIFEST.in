@@ -1,0 +1,4 @@
+include svdte/data/config/**
+include svdte/data/schema/**
+include svdte/data/values.csv
+include svdte/data/fields.csv
