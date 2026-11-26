@@ -2,6 +2,12 @@ import enum
 
 
 class IdentType(enum.Enum):
+    """Defines forms of identitication documents to associate with an entity.
+
+    Corresponds to :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte:DTECat.IDENT`.
+
+    The enumeration keys are mapped to values from `CAT-022` in *Catálogos Facturicación Electrónica*.
+    """
     CITIZEN = 'IDENT_CITIZEN'
     RESIDENT = 'IDENT_RESIDENT'
     PASSPORT = 'IDENT_PASSPORT'
@@ -9,19 +15,39 @@ class IdentType(enum.Enum):
 
 
 class Ident:
+    """Instantiate an identification source to be used with an entity.
 
+    :param typ: Type of documentation source.
+    :type typ: :py:enum:`svdte.ident.IdentType`
+    :param value: The unique value on the documentation source (e.g. passport number).
+    :type value: str
+    """
     def __init__(self, typ, value):
         self.validate(typ, value)
         self.typ = typ
         self.value = value
         self.desc = None
 
+    
+    """Validate all values set on the entity.
 
+    :return: Whether or not valid.
+    :rtype: boolean
+
+    .. todo::
+        Currently a no-op, always returns True.
+    """
     def validate(self, k, v):
-        # raise ValueError if not valid
         return True
 
 
+"""Instantiate an identification object from a configuation object.
+
+:param cfg: Configuration to read from.
+:type cfg: :py:class:`svdte.config.Cfg`
+:return: Identification or nothing.
+:rtype: None or :py:class:`svdte.ident.Ident`
+"""
 def ident_from_config(cfg):
     s = cfg.get('IDENT_TYP')
     if s == None:

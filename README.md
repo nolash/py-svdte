@@ -13,7 +13,7 @@ It is not intended to provide exhaustive access to all possible facets of invoic
 
 It should also serve as a foundation for producing digital solutions for integrating informal economy in a open, sustainable and non-extractive manner.
 
-All functions, enumerations and strings should be available for use in english and spanish, easing the path for non-spanish speakers to contribute to solutions.
+The module is written for english-speakers as primary audience. Class names, functions and inline documentation strings are all in english. All enumerations and dictionary strings should be available for use in english and spanish.
 
 The aim is to integrate svdte with the immutable accounting project [usawa](https://holbrook.no/src/usawa/log.html), which would enable adding the invoice matter as signed entries in the usawa ledger chain. Refer to the project itself for more information.
 

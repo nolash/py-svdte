@@ -51,6 +51,9 @@ class DTEPayment:
     :return: Serialized payment.
     :rtype: dict
 
+    .. seealso::
+        py:class:`svdte.dte.Exportable`
+
     .. note:
         Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
     """
