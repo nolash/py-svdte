@@ -154,7 +154,9 @@ class DTE(Exportable):
 
     """A representation of a DTE asset.
 
-    This is the primary interface for producing DTE assets. The object knows how to export itself to JSON, and contains methods to set all necessary fields.
+    This is the primary interface for producing DTE assets.
+
+    The object knows how to export itself to JSON, and contains methods to set all necessary fields. See :py:class:`svdte.base.Exportable` for details on the export method.
 
     Not all types of DTE have a *recipient*. For those who do, the parameter is mandatory.
 
@@ -164,6 +166,9 @@ class DTE(Exportable):
     :type emitter: :py:class:`svdte.entity.SelfEntity`.
     :param recipient: The *recipient* entity of the DTE.
     :type recipient: :py:class:`svdte.entity.Entity` or :py:class:`svdte.entity.TaxEntity`
+
+    .. seealso::
+        :py:class:`svdte.base.Exportable`
 
     .. todo::
         For now only CCFE type DTEs have been tested.
