@@ -17,6 +17,11 @@ class Exportable:
     """!Abstract class for classes that enable JSON export.
     """
 
+    
+    def get_uu(self):
+        raise NotImplementedError()
+
+
     def get_type(self):
         """!Abstract method for getting type of DTE asset.
 
@@ -51,6 +56,37 @@ class Exportable:
         s = json.dumps(o)
         return s
 
+
+    def export_io(self, w):
+        """!Export DTE asset to JSON and write to the provided io.write implementer.
+
+        Validates the serialization against its corresponding JSON schema.
+
+        @return The uu string (e.g. *Código Generación*) for the DTE asset
+        """
+        o = self.serialize()
+        self.schema_validate(o)
+        json.dump(o, w)
+        return self.get_uu()
+
+
+    def export_dir(self, d):
+        """!Export DTE asset to JSON and write to a file under the given directory path.
+
+        The directory must exist.
+
+        Validates the serialization against its corresponding JSON schema.
+
+        @return The uu string (e.g. *Código Generación*) for the DTE asset.
+        """
+        o = self.serialize()
+        self.schema_validate(o)
+        uu = self.get_uu()
+        fp = os.path.join(d, uu + '.json')
+        f = open(fp, 'w')
+        json.dump(o, f)
+        f.close()
+        return uu
 
     
     def schema_validate(self, o):

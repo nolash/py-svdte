@@ -15,6 +15,7 @@ argp.add_argument('-c', type=str, default='.config', help='Configuation director
 argp.add_argument('-r', type=str, help='Read recipient from directory')
 argp.add_argument('-u', action='store_true', help='Unregistered recipient')
 argp.add_argument('-v', action='count', default=0, help='Verbosity')
+argp.add_argument('-d', type=str, help='directory to write json result to')
 argp.add_argument('-t', type=str, choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
 args = argp.parse_args()
 
@@ -91,4 +92,9 @@ o.set(DTEValue.MODEL_PRIMARY)
 o.set(DTEValue.TRANSMIT_NORMAL)
 o.set(DTEValue.COND_SETTLED)
 
-print(o.export())
+r = None
+if args.d:
+    r = o.export_dir(args.d)
+else:
+    r = o.export()
+sys.stdout.write(r)
