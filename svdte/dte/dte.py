@@ -13,17 +13,15 @@ zero_uuid = '00000000-0000-0000-0000-000000000000'
 default_tax = DTEValue.TAX_VAT
 
 class DTECtrl(enum.Enum):
-    """Control identfiers for _Número de Control_.
+    """!Control identfiers for _Número de Control_.
     
-    Corresponds to `svdte.dte.DTECat.EST`.
+    Corresponds to @ref svdte::dte::registry::DTECat "svdte.dte.DTECat.EST".
 
     Concerns the first character of third character group in the _Número de Control_ (The `X` in `DTE-03-X000....`).
 
     The enumeration keys are mapped to values from `CAT-009` in *Catálogos Facturicación Electrónica*.
 
-    .. todo::
-        Generate dynamically from the csv source file.
-
+    @todo Generate dynamically from the csv source file.
     """
     EST01 = 'S'
     EST02 = 'M'
@@ -32,16 +30,12 @@ class DTECtrl(enum.Enum):
    
 
 class DTEPayment:
-    """Instantiates a payment object to include in a DTE asset.
+    """!A payment object to include in a DTE asset.
 
-    :param typ: The form of payment
-    :type typ: A DTEValue with prefix DTECat.PAY
-    :param val: the float value of a payment.
-    :type val: float
+    @param typ The form of payment, \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" with prefix \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.PAY"
+    @param value The float value of a payment.
 
-    .. seealso::
-        :meth:`svdte.dte.DTE.add_payment`.
-
+    @see `DTE`
     """
     def __init__(self, typ, value):
         self.typ = typ
@@ -50,17 +44,11 @@ class DTEPayment:
 
 
     def serialize(self):
-        """Create a dict object mapped to the payment part of the json-schema of the DTE.
+        """!Create a dict object mapped to the payment part of the json-schema of the DTE.
 
-        :return: Serialized payment.
-        :rtype: dict
-
-        .. seealso::
-            py:class:`svdte.dte.Exportable`
-
-        .. note:
-            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-
+        @return Serialized payment as dict.
+        @see \ref base::Exportable
+        @note Called as part of \ref DTE.serialize "svdte.dte.DTE.serialize" and \ref base.Exportable.export "svdte.dte.DTE.export". For DTE serialization or JSON export it is not necessary to call this directly.
         """
         o = {
                 "codigo": self.typ.value[1],

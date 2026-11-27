@@ -1,14 +1,13 @@
+"""!Running totals and tax calculations.
+"""
 from svdte.dte import DTEValue
 
 class Tax:
-    """Calculates tax splits for used in the resume part of the DTE asset, aswell as keeping the running total.
+    """!Calculates tax splits for used in the resume part of the DTE asset, aswell as keeping the running total.
 
-    :param typ: Type of tax calculation to use.
-    :type typ: :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte.DTECat.TAX`
-    :param customval: For any case where tax is not explicitly defined by the tax type, an arbitrary percentage can be given here.
-    :type customval: int `0 <= n <= 100`
-    :raises ValueError: Invalid custom value.
-
+    @param typ Type of tax calculation to use, specified as \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.TAX"
+    @param customval: For any case where tax is not explicitly defined by the tax type, an arbitrary percentage can be given here. int `0 <= n <= 100`
+    @exception ValueError Invalid custom value.
     """
     def __init__(self, typ, customval=0):
         self.typ = typ
@@ -28,48 +27,43 @@ class Tax:
 
 
     def get_gross(self):
-        """Get gross running total.
+        """!Get gross running total.
 
-        :returns: Total
-        :rtype: float
-
+        @return Total as float
         """
         return self.gross
 
 
     def get_net(self):
-        """Get net running total.
+        """!Get net running total.
 
-        :returns: Total
-        :rtype: float
-
+        @return Total as float
         """
         return self.net
 
 
     def get_tax(self):
-        """Get tax running total.
+        """!Get tax running total.
 
-        :returns: Total
-        :rtype: float
-
+        @return Total as float
         """
         return self.tax
 
 
     def tax_for(self, v):
+        """!Get tax for given value
+
+        @return Tax split value as float
+        """
         taxdelta = v * (self.pct / 100)
         return round(float(taxdelta), 2)
 
 
     def apply(self, v):
-        """Apply a value to the running total and tax calculation.
+        """!Apply a value to the running total and tax calculation.
 
-        :param v: The value to apply
-        :type v: float
-        :return: The net value aswell as the tax split of the value given.
-        :rtype: tuple(float, float)
-
+        @param v Float value to apply.
+        @return The net value aswell as the tax split of the value given, respectively as `tuple(float, float)`
         """
         gross = round(float(v), 2)
         self.gross += gross
@@ -82,17 +76,7 @@ class Tax:
 
 
     def serialize(self):
-        """Create a dict object mapped to the tax part of the json-schema of the DTE.
-
-        :return: Serialized tax and running total.
-        :rtype: dict
-
-        .. seealso::
-            py:class:`svdte.dte.Exportable`
-
-        .. note:
-            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
-
+        """!@see \ref base::Exportable.serialize
         """
         o = {
                 "codigo": self.typ.value[1],

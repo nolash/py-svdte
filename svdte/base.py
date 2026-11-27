@@ -14,33 +14,37 @@ data_path = os.path.join(script_path, 'data')
 
 
 class Exportable:
-    """Abstract class for classes that enable JSON export.
+    """!Abstract class for classes that enable JSON export.
     """
 
     def get_type(self):
-        """Abstract method for getting type of DTE asset.
+        """!Abstract method for getting type of DTE asset.
 
         Value returned depends on the inherited class.
-
         """
         raise NotImplementedError()
 
 
     def serialize(self):
-        """Abstract method for serialization of the DTE asset to dict.
+        """!Create a dict object for the implementing object mapped to the of the json-schema of the DTE.
 
+        @return Serialized object as dict
         """
         raise NotImplementedError()
 
 
+    def validate(self):
+        """!Run validation checks for set properties before serialization.
+
+        @return Boolean, whether or not state of class is valid.
+        """
+
     def export(self):
-        """Export DTE asset to JSON.
+        """!Export DTE asset to JSON.
 
         Validates the serialization against its corresponding JSON schema.
 
-        :return: JSON serialization.
-        :rtype: str
-
+        @return JSON serialization.
         """
         o = self.serialize()
         self.schema_validate(o)
@@ -50,13 +54,10 @@ class Exportable:
 
     
     def schema_validate(self, o):
-        """Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
+        """!Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
 
-        :param o: The serialized DTE asset (produced by :meth:`serialize`)
-        :type o: dict
-        :return: Parameter `o` unchanged.
-        :rtype: dict
-
+        @param The serialized DTE asset (produced by `serialize`) as dict
+        @return Parameter `o` unchanged.
         """
         typ = self.get_type()
         schema = schema_for(typ)

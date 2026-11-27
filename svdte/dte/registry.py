@@ -8,17 +8,17 @@ logg = logging.getLogger('dte')
 
 
 class DTEType(enum.Enum):
-    """DTE asset type.
+    """!DTE asset type.
 
-    Corresponds to `svdte.dte.DTECat.DOC`.
+    Corresponds to @ref svdte::dte::registry::DTECat "svdte.dte.DTECat.DOC".
 
     The enumeration keys are mapped to values from `CAT-002` in *Catálogos Facturicación Electrónica*.
 
-    .. todo::
-        Generate dynamically from the csv source file.
+    @todo Generate dynamically from the csv source file.
 
     """
     FE = 'Anonymous invoice'
+
     CCFE = 'Fiscal invoice with VAT'
     FSEE = 'Fiscal invoice without VAT'
     CDE = 'Donation'
@@ -59,6 +59,12 @@ f.close()
 fieldcount = i
 DTECat = enum.Enum('DTECat', fieldidx)
 
+## @class svdte.dte.registry.DTECat
+## @brief Enumeration of all CAT-XXX sections in the official vocabulary in *Catálogos Facturicación Electrónica*.
+##
+## The values are dynamically assigned. See `svdte/data/values.csv`
+
+
 item_path = os.path.join(data_path, 'values.csv')
 if not os.path.exists(item_path):
     i = 0
@@ -91,8 +97,13 @@ while True:
     v = v.split("\t")
     vals[v[2]] = (int(v[0]), v[1], v[3].strip(),)
 f.close()
+
 DTEValue = enum.Enum('DTEValue', vals)
 
+## @class svdte.dte.registry.DTEValue
+## @brief Enumeration of all values in the official vocabulary from *Catálogos Facturicación Electrónica*.
+## 
+## The values are dynamically assigned. See `svdte/data/values.csv`
 
 for v in countries:
     k = 'COUNTRY_' + v.alpha_2
