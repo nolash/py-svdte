@@ -1,7 +1,8 @@
 import unittest
 
-from svdte.entity import TaxEntity, Entity
+from svdte.entity import TaxEntity, InformalEntity
 from svdte.ident import IdentType, Ident
+from svdte.loc import Location
 
 
 class TestEntity(unittest.TestCase):
@@ -11,7 +12,7 @@ class TestEntity(unittest.TestCase):
 
 
     def test_entity_base(self):
-        o = Entity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='+351912345678', country='NO', ident=self.ident)
+        o = InformalEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='+351912345678', loc=Location(country='NO'), ident=self.ident)
 
 
     def test_entity_unregistered(self):

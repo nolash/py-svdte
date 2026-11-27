@@ -3,7 +3,7 @@ import argparse
 import logging
 
 from svdte.context import Context
-from svdte.entity import Entity, TaxEntity
+from svdte.entity import ForeignEntity, TaxEntity
 from svdte.dte import DTE, DTEType, DTEValue
 from svdte.tax import Tax
 
@@ -40,7 +40,7 @@ if args.u and typ in [DTEType.CCFE]:
 bob = None
 if args.r:
     if args.u:
-        bob = Entity.from_config_path(args.r)
+        bob = InformalEntity.from_config_path(args.r)
     else:
         bob = TaxEntity.from_config_path(args.r)
 o = DTE(typ, ctx.emitter(), recipient=bob)

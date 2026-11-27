@@ -15,6 +15,14 @@ class Location:
         self.addr = address
 
 
+    def get_address(self):
+        return self.addr
+
+
+    def get_country(self):
+        return self.country
+
+
 class DomesticLocation(Location):
     """Represents a domiciled location.
 

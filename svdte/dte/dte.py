@@ -337,7 +337,7 @@ class DTE(Exportable):
         emitter = self.emit.serialize()
         o['emisor'] = emitter
         rcpt = None
-        if self.typ in [DTEType.CCFE, DTEType.FSEE]:
+        if self.rcpt != None:
             rcpt = self.rcpt.serialize()
         o['receptor'] = rcpt
 

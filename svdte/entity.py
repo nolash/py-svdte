@@ -69,12 +69,12 @@ class Entity:
         Allow optional use of :py:class:`svdte.loc.Location` to define a non-domiciled location.
 
     """
-    def __init__(self, name=None, email=None, phone=None, country=None, ident=None):
+    def __init__(self, name=None, email=None, phone=None, loc=None, ident=None):
         self.name = name
         self.email = email
         self.phone = phone
         self.ident = ident
-        self.country = country
+        self.loc = loc
         self.err = []
 
 
@@ -95,16 +95,6 @@ class Entity:
         o['nombre'] = self.name
         o['correo'] = self.email
         o['telefono'] = self.phone
-        typ = None
-        num = 'X'
-        if self.ident == None:
-            typ = DTEValue.IDENT_OTHER
-        else:
-            typ == self.ident.get_typ()
-            if typ == None:
-                typ = DTEValue.IDENT_OTHER
-            else:
-                num = self.ident.get_value()
         return o
 
 
@@ -141,7 +131,73 @@ class Entity:
                 name=cfg.get('SELF_NAME'),
                 email=cfg.get('SELF_EMAIL'),
                 phone=cfg.get('SELF_PHONE'),
-                country=loc.country,
+                loc=loc,
+                )
+        return o
+
+
+class InformalEntity(Entity):
+    
+    def serialize(self):
+        o = super(ForeignEntity, self).serialize()
+        typ = None
+        num = "X"
+        if self.ident == None:
+            typ = DTEValue.IDENT_OTHER
+        else:
+            typ == self.ident.get_typ()
+            if typ == None:
+                typ = DTEValue.IDENT_OTHER
+            else:
+                num = self.ident.get_value()
+
+        loc = None
+        if self.loc != None:
+            loc = self.loc.serialize()
+        o['direccion'] = loc
+        o['tipoDocumento'] = typ.value[1]
+        o['numDocumento'] = num
+        o['nrc'] = None
+        o['codActividad'] = None
+        o['descActividad'] = None
+        return o
+
+    
+    def validate(self):
+        """Validate all values set on the entity.
+
+        :return: Whether or not valid.
+        :rtype: boolean
+
+        .. todo::
+            Currently a no-op, always returns True.
+
+        """
+        r = super(ForeignEntity, self).validate()
+        return r
+
+
+    @staticmethod
+    def from_config_path(config_dir='./config'):
+        """Create an entity from a configuration file.
+
+        :param config_dir: Directory to load configuration from.
+        :type config_dir: str
+        :return: Entity object
+        :rtype: :py:class:`svdte.entity.Entity`
+
+        .. seealso::
+            :py:class:`svdte.config.Cfg`
+
+        """
+        cfg = load_config(config_dir, env_prefix='SVDTERCP')
+        ident = ident_from_config(cfg)
+        loc = location_from_config(cfg)
+        o = ForeignEntity(
+                name=cfg.get('SELF_NAME'),
+                email=cfg.get('SELF_EMAIL'),
+                phone=cfg.get('SELF_PHONE'),
+                loc=loc,
                 )
         return o
 
@@ -165,7 +221,7 @@ class TaxEntity(Entity):
         country = 'SV'
         if kwargs.get('country') != None:
             country = kwargs.get('country')
-        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), country=country, ident=kwargs.get('ident'))
+        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), loc=kwargs.get('loc'), ident=kwargs.get('ident'))
         v = kwargs['registry_number']
         self.nrc = normalize_registrynumber(v)
         v = kwargs['tax_number']

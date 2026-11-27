@@ -3,7 +3,7 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 
 from svdte.dte import DTE, DTEType, DTEValue, DTELine
-from svdte.entity import TaxEntity, Entity, SelfEntity
+from svdte.entity import TaxEntity, InformalEntity, SelfEntity
 from svdte.ident import IdentType, Ident
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
