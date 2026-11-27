@@ -60,6 +60,5 @@ class Exportable:
         """
         typ = self.get_type()
         schema = schema_for(typ)
-        logg.debug('validating instance {}'.format(json.dumps(o)))
         schema_validate(instance=o, schema=schema)
         return o

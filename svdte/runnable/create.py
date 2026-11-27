@@ -3,7 +3,7 @@ import argparse
 import logging
 
 from svdte.context import Context
-from svdte.entity import ForeignEntity, TaxEntity
+from svdte.entity import InformalEntity, TaxEntity
 from svdte.dte import DTE, DTEType, DTEValue
 from svdte.tax import Tax
 

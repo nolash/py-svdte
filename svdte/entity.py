@@ -137,9 +137,26 @@ class Entity:
 
 
 class InformalEntity(Entity):
+    """Represents a recipient, domiciled or non-domiciled, who is not registered with tax authority.
+
+    The entity may or may not choose to disclose identity information.
+
+    """
     
     def serialize(self):
-        o = super(ForeignEntity, self).serialize()
+        """Create a dict object mapped to the *recipient* part of the json-schema of the DTE.
+
+        :return: Serialized payment.
+        :rtype: dict
+
+        .. note:
+            Called as part of :meth:`svdte.dte.DTE.serialize` and :meth:`svdte.dte.DTE.export`. For DTE serialization or JSON export it is not necessary to call this directly.
+
+        .. seealso::
+            py:class:`svdte.dte.Exportable`
+
+        """
+        o = super(InformalEntity, self).serialize()
         typ = None
         num = "X"
         if self.ident == None:
@@ -173,7 +190,7 @@ class InformalEntity(Entity):
             Currently a no-op, always returns True.
 
         """
-        r = super(ForeignEntity, self).validate()
+        r = super(InformalEntity, self).validate()
         return r
 
 
@@ -193,7 +210,7 @@ class InformalEntity(Entity):
         cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
         loc = location_from_config(cfg)
-        o = ForeignEntity(
+        o = InformalEntity(
                 name=cfg.get('SELF_NAME'),
                 email=cfg.get('SELF_EMAIL'),
                 phone=cfg.get('SELF_PHONE'),
@@ -203,7 +220,7 @@ class InformalEntity(Entity):
 
 
 class TaxEntity(Entity):
-    """Represents a domiciled *recipient*.
+    """Represents a domiciled *recipient*, registered with the tax authority.
 
     Requires all parameters defined by :py:class:`svdte.entity.Entity`, aswell as the ones documented here. All parameters must be named.
 

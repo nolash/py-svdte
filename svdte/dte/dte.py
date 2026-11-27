@@ -77,8 +77,11 @@ class DTELine:
 
     If both `goods` and `services` are set to true, the :py:enum:`svdte.dte.DTEValue.PROD_BOTH` with be used as product type.
 
-    The numeric index is automatucally 
-    :param num: The numeric index of the item in the DTE. Must be serial and unique within every single DTE.
+    The numeric index must be serial and unique within every single DTE.
+
+    If fiscal is set to True, the VAT will be recorded as a tax credit (e.g. DTE asset DTEType.CCFE). Otherwise, the VAT tax will be an opaque part of the total (e.g. DTE asset DTEType.FE).
+
+    :param num: The numeric index of the item in the DTE.
     :type num: int
     :param unitprice: The price of the unit defined in the line item. 
     :type unitprice: float
@@ -96,9 +99,14 @@ class DTELine:
     :type service: boolean
     :param tax: A tax object to include. Required for all invoices.
     :type tax: :py:class:`svdte.tax.Tax`
+    :param fiscal: Whether or not this is a part of a fiscal invoice.
+    :type fiscal: boolean
 
     .. seealso::
         :meth:`svdte.dte.DTE.add_line`.
+
+    .. todo::
+        Find a more elegant way to sort the "fiscal" VAT issue.
 
     """
     def __init__(self, num, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None, fiscal=True):
@@ -186,6 +194,7 @@ class DTE(Exportable):
     """
 
     account_unit = 'USD'
+    """str: The unit of account used for the DTE object"""
 
     def __init__(self, typ, emitter, recipient=None):
         k = typ.value
