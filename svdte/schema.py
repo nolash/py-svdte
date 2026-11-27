@@ -49,7 +49,7 @@ def schema_for(typ):
     return o
 
 
-def template_from(typ):
+def template_from(typ, minimize=True):
     """Create an JSON instance according to the properties of the corresponding JSON schema.
 
     The JSON returned will not have any values set for any properties.
@@ -61,10 +61,10 @@ def template_from(typ):
 
     """
     o = schema_for(typ)
-    return schema_to_template(o)
+    return schema_to_template(o, minimize=minimize)
 
 
-def schema_to_dict(schema):
+def schema_to_dict(schema, minimize=True):
     """Helper function to generate a JSON template dict from the properties of a schema.
 
     :param schema: The JSON schema, as received from :func:`schema_for`
@@ -74,6 +74,18 @@ def schema_to_dict(schema):
     r = {}
     for k, v in schema.get("properties", {}).items():
         t = v["type"]
+        if isinstance(t, list):
+            havenull = False
+            for s in t:
+                if s == 'null':
+                    havenull = True
+            if havenull:
+                if minimize:
+                    t = None
+                else:
+                    t = t[0]
+            else:
+                t = t[0]
         if t == "string":
             r[k] = v.get("default", "")
         elif t == "integer":
@@ -83,9 +95,9 @@ def schema_to_dict(schema):
         elif t == "boolean":
             r[k] = v.get("default", False)
         elif t == "array":
-            r[k] = [schema_to_dict(v["items"])] if "items" in v else []
+            r[k] = [schema_to_dict(v["items"], minimize=minimize)] if "items" in v else []
         elif t == "object":
-            r[k] = schema_to_dict(v)
+            r[k] = schema_to_dict(v, minimize=minimize)
     return r
 
 
@@ -113,7 +125,7 @@ def dict_to_values(v):
     return json.dumps(v)
 
 
-def schema_to_template(schema):
+def schema_to_template(schema, minimize=True):
     """Create JSON template for existing schema object.
 
     :param schema: The JSON schema.
@@ -122,7 +134,7 @@ def schema_to_template(schema):
     :rtype: str
 
     """
-    o = schema_to_dict(schema)
+    o = schema_to_dict(schema, minimize=minimize)
     return dict_to_values(o)
 
 

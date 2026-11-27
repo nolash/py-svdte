@@ -26,7 +26,12 @@ Information about emitters and recipients can be read from INI configuration fil
 
 It provides a number of library classes intended for end-user consumption, described in the next section.
 
+
+### Tools
+
 A CLI tool to interactively generate invoices. Invoices are stored under a configurable data path under the invoice *uuid* (código generación). 
+
+The script in `tools/template.py` allows creating JSON templates from schemas, using the `DTECat.DOC` identifiers.
 
 
 ## Concepts
@@ -74,10 +79,10 @@ Create a `DTE` using the *emitter* and *recipient* with the applicable `DTEType`
 
 Provide values for the data fields that do not (yet) have defaults:
 
-* DTECat.ENV
-* DTECat.MODEL
-* DTECat.TRANSMIT
-* DTECat.COND
+* `DTECat.ENV`
+* `DTECat.MODEL`
+* `DTECat.TRANSMIT`
+* `DTECat.COND`
 
 Add invoice lines using `svdte.dte.DTE.add_line()`.
 
