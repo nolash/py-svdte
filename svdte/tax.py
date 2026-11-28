@@ -20,34 +20,15 @@ class Tax:
             if customval < 0 or customval > 100:
                 raise ValueError('invalid tax value invalid: {}'.format(customval))
             self.pct = customval
-
-        self.gross = 0.0
-        self.net = 0.0
-        self.tax = 0.0
+        self.z = 0.0
 
 
-    def get_gross(self):
-        """!Get gross running total.
-
-        @return Total as float
-        """
-        return self.gross
-
-
-    def get_net(self):
-        """!Get net running total.
-
-        @return Total as float
-        """
-        return self.net
-
-
-    def get_tax(self):
+    def get_total(self):
         """!Get tax running total.
 
         @return Total as float
         """
-        return self.tax
+        return self.z
 
 
     def tax_for(self, v):
@@ -58,21 +39,17 @@ class Tax:
         taxdelta = v * (self.pct / 100)
         return round(float(taxdelta), 2)
 
-
-    def apply(self, v):
+    
+    def seize_from(self, v):
         """!Apply a value to the running total and tax calculation.
 
         @param v Float value to apply.
         @return The net value aswell as the tax split of the value given, respectively as `tuple(float, float)`
         """
         gross = round(float(v), 2)
-        self.gross += gross
-        taxdelta = gross * (self.pct / 100)
-        taxdelta = round(float(taxdelta), 2)
-        self.tax += taxdelta
-        net = self.gross - self.tax
-        self.net += net
-        return (net, taxdelta,)
+        tax = self.tax_for(gross)
+        self.z += tax
+        return tax
 
 
     def serialize(self):
@@ -81,6 +58,6 @@ class Tax:
         o = {
                 "codigo": self.typ.value[1],
                 "descripcion": self.typ.value[2],
-                "valor": self.tax,
+                "valor": self.z,
             }
         return o

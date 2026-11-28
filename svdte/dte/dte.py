@@ -6,11 +6,9 @@ import uuid
 
 from svdte.base import Exportable
 from svdte.tax import Tax 
+from svdte.running import RunningTotal
 from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue
 
-zero_uuid = '00000000-0000-0000-0000-000000000000'
-
-default_tax = DTEValue.TAX_VAT
 
 class DTECtrl(enum.Enum):
     """!Control identfiers for _Número de Control_.
@@ -97,21 +95,21 @@ class DTELine:
         Find a more elegant way to sort the "fiscal" VAT issue.
 
     """
-    def __init__(self, num, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None, fiscal=True):
+    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None):
         self.code = localcode
         self.uu = uuid.uuid4()
-        self.num = int(num)
+        self.num = num
+        if self.num != None:
+            self.num = int(num)
         self.desc = desc
         self.unit = unit
         self.qty = float(quantity)
         self.cost = float(unitprice)
         self.fiscal = fiscal
-        if tax == None:
-            tax = default_tax
-        self.tax = tax
+        self.taxes = []
         self.typ = None
         if goods:
-            self.typ = DTEValue.PROD_GOODS
+            outself.typ = DTEValue.PROD_GOODS
         if service:
             if goods:
                 self.typ = DTEValue.PROD_BOTH
@@ -121,6 +119,26 @@ class DTELine:
             self.typ = DTEValue.PROD_OTHER
         unitprice = round(self.cost, 2)
         self.total = round(unitprice * self.qty, 2)
+
+
+    def get_total(self):
+        return self.total
+
+
+    def add_tax(self, tax):
+        if tax not in self.taxes:
+            self.taxes.append(tax)
+        #self.total -= tax.seize_from(self.total)
+
+
+    def get_taxes(self):
+        return self.taxes
+
+
+    def set_sequence(self, v):
+        if self.num != None:
+            raise AttributeError('sequence already set')
+        self.num = int(v)
 
 
     def serialize(self):
@@ -148,16 +166,20 @@ class DTELine:
             'montoDescu': 0,
             'ventaNoSuj': 0,
             'codTributo': None,
-            'tributos': [self.tax.typ.value[1]],
+            'tributos': [],
             'psv': 0,
             'noGravado': 0,
             }
-        if not self.fiscal:
-            o['ivaItem'] = self.tax.tax_for(self.total)
+        for v in self.taxes:
+            #self.taxes.append(v.typ.value[1])
+            #o['tributos'].append(v.serialize())
+            o['tributos'].append(v.typ.value[1])
+            if v.typ == DTEValue.TAX_VAT and not self.fiscal:
+                o['ivaItem'] = v.tax_for(self.total)
         return o
 
 
-class DTE(Exportable):
+class DTE(RunningTotal, Exportable):
     """A representation of a DTE asset.
 
     This is the primary interface for producing DTE assets.
@@ -185,6 +207,7 @@ class DTE(Exportable):
     """str: The unit of account used for the DTE object"""
 
     def __init__(self, typ, emitter, recipient=None):
+        super(DTE, self).__init__()
         k = typ.value
         logg.debug('New document ' + k)
         self.uu = uuid.uuid4()
@@ -339,31 +362,31 @@ class DTE(Exportable):
         o['receptor'] = rcpt
 
         # process all invoice line items
-        lines = []
-        z_tax = {}
+        outlines = []
+        #z_tax = {}
+        #z_net = 0.0
+        #z_gross = 0.0
         for v in self.lines:
-            (net, tax) = v.tax.apply(v.total)
-            k = v.tax.typ.value[1]
-            if z_tax.get(k) == None:
-                z_tax[k] = v.tax
-            lines.append(v.serialize())
-        o['cuerpoDocumento'] = lines
+#            for tax in v.get_taxes():
+#                (net, tax) = v.tax.apply(v.total)
+#                k = v.tax.typ.value[1]
+#                if z_tax.get(k) == None:
+#                    z_tax[k] = v.tax
+            outlines.append(v.serialize())
+        o['cuerpoDocumento'] = outlines
 
         payments = []
         for v in self.pay:
             payments.append(v.serialize())
 
         tributos = []
-        z_net = 0.0
-        z_gross = 0.0
-        for k in z_tax.keys():
+        for k in self.taxes.keys():
             tributos.append(z_tax[k].serialize())
-            z_net += z_tax[k].net
-            z_gross += z_tax[k].gross
-
+            #z_net += z_tax[k].net
+            #z_gross += z_tax[k].gross
 
         o['resumen'] = {
-                'totalGravada': z_net,
+                'totalGravada': self.get_net(),
                 'totalExenta': 0,
                 'totalNoSuj': 0,
                 'descuGravada': 0,
@@ -371,13 +394,13 @@ class DTE(Exportable):
                 'descuNoSuj': 0,
                 'porcentajeDescuento': 0,
                 'totalDescu': 0,
-                'subTotal': z_net,
-                'subTotalVentas': z_net,
+                'subTotal': self.get_net(),
+                'subTotalVentas': self.get_net(),
                 'ivaRete': 0,
                 'observaciones': None,
-                'montoTotalOperacion': z_gross,
+                'montoTotalOperacion': self.get_gross(),
                 'totalNoGravado': 0,
-                'totalPagar': z_gross,
+                'totalPagar': self.get_gross(),
                 'totalLetras': None,
                 'saldoFavor': 0,
                 'condicionOperacion': int(self.v[int(DTECat.COND.value)]),
@@ -395,25 +418,33 @@ class DTE(Exportable):
         return o
 
 
-    def add_line(self, value, desc, localcode, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
-        """Add a invoice line item to the DTE asset.
-
-        Creates a :py:class:`svdte.dte.DTELine` with the given values.
-
-        Associates it with the DTE asset, and assigns it the next available sequence number.
-
-        See :py:class:`svdte.dte.DTELine` for a description of the parameters.
-
-        .. seealso::
-            :py:class:`svdte.dte.DTELine`
-
-        """
+    def add_line(self, ln):
         i = len(self.lines) + 1
-        fiscal = True
-        if self.typ in [DTEType.FE]:
-            fiscal = False
-        o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax, fiscal=fiscal)
-        self.lines.append(o)
+        ln.set_sequence(i)
+        self.apply(ln.get_total(), taxes=ln.get_taxes())
+        self.lines.append(ln)
+        logg.info('applied seq {} to line {}'.format(i, ln))
+
+
+#    def add_line(self, value, desc, localcode, quantity=1, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, tax=None):
+#        """Add a invoice line item to the DTE asset.
+#
+#        Creates a :py:class:`svdte.dte.DTELine` with the given values.
+#
+#        Associates it with the DTE asset, and assigns it the next available sequence number.
+#
+#        See :py:class:`svdte.dte.DTELine` for a description of the parameters.
+#
+#        .. seealso::
+#            :py:class:`svdte.dte.DTELine`
+#
+#        """
+#        i = len(self.lines) + 1
+#        fiscal = True
+#        if self.typ in [DTEType.FE]:
+#            fiscal = False
+#        o = DTELine(i, value, desc, localcode, quantity=quantity, unit=unit, goods=goods, service=service, tax=tax, fiscal=fiscal)
+#        self.lines.append(o)
 
 
     def add_payment(self, typ, value):

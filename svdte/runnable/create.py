@@ -4,7 +4,7 @@ import logging
 
 from svdte.context import Context
 from svdte.entity import InformalEntity, TaxEntity
-from svdte.dte import DTE, DTEType, DTEValue
+from svdte.dte import DTE, DTEType, DTEValue, DTELine
 from svdte.tax import Tax
 
 logging.basicConfig(level=logging.WARNING)
@@ -57,7 +57,10 @@ while True:
     amount = float(s)
     logg.info('amount {}'.format(amount))
     description = input('line {} description: '.format(i))
-    o.add_line(amount, description, '0', service=True, tax=tax)
+    ln = DTELine(amount, description, '0', service=True)
+    ln.add_tax(tax)
+    #o.add_line(amount, description, '0', service=True, tax=tax)
+    o.add_line(ln)
     i += 1
 
 i = 0
@@ -84,7 +87,7 @@ else:
 
 k = "PAY_" + k
 payment_type = getattr(DTEValue, k)
-o.add_payment(payment_type, tax.get_gross())
+o.add_payment(payment_type, o.get_gross())
 
 # sane defaults
 o.set(DTEValue.ENV_PROD)
