@@ -48,7 +48,7 @@ class Context:
 
 
     def recipient(self):
-        """Return the context recipient 
+        """!Return the context recipient 
 
         @return recipient as \ref entity.InformalEntity or \ref entity.TaxEntity.
         """

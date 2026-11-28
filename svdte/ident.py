@@ -2,12 +2,11 @@ import enum
 
 
 class IdentType(enum.Enum):
-    """Defines forms of identitication documents to associate with an entity.
+    """!Defines forms of identitication documents to associate with an entity.
 
-    Corresponds to :py:enum:`svdte.dte.DTEValue` of type :py:enum:`svdte.dte:DTECat.IDENT`.
+    Corresponds to \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte:DTECat.IDENT".
 
     The enumeration keys are mapped to values from `CAT-022` in *Catálogos Facturicación Electrónica*.
-
     """
     CITIZEN = 'IDENT_CITIZEN'
     RESIDENT = 'IDENT_RESIDENT'
@@ -16,13 +15,10 @@ class IdentType(enum.Enum):
 
 
 class Ident:
-    """Instantiate an identification source to be used with an entity.
+    """!Instantiate an identification source to be used with an entity.
 
-    :param typ: Type of documentation source.
-    :type typ: :py:enum:`svdte.ident.IdentType`
-    :param value: The unique value on the documentation source (e.g. passport number).
-    :type value: str
-
+    @param typ Type of documentation source as \ref svdte::ident::IdentType.
+    @param value The unique value on the documentation source (e.g. passport number).
     """
     def __init__(self, typ, value):
         self.validate(typ, value)
@@ -32,34 +28,31 @@ class Ident:
 
 
     def validate(self, k, v):
-        """Validate all values set on the entity.
+        """!Validate all values set on the entity.
 
-        :return: Whether or not valid.
-        :rtype: boolean
-
-        .. todo::
-            Currently a no-op, always returns True.
-
+        @return Whether or not valid.
+        @todo Currently a no-op, always returns True.
         """
         return True
 
 
     def get_typ(self):
+        """!Return the type of identity item.
+        """
         return self.typ
 
 
     def get_value(self):
+        """!Return the identifier value of the identity item.
+        """
         return self.value
 
 
 def ident_from_config(cfg):
-    """Instantiate an identification object from a configuation object.
+    """!Instantiate an identification object from a configuation object.
 
-    :param cfg: Configuration to read from.
-    :type cfg: :py:class:`svdte.config.Cfg`
-    :return: Identification or nothing.
-    :rtype: None or :py:class:`svdte.ident.Ident`
-
+    @param cfg Configuration to read from, of type \ref svdte::config:Cfg.
+    @return `Ident` or `None`.
     """
     s = cfg.get('IDENT_TYP')
     if s == None:

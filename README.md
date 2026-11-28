@@ -44,10 +44,10 @@ The end-user classes and enumerators are:
 * `svdte.dte.DTEValue`: Enumeration of the official data vocabulary (Catálogo Facturación Electrónica v1.1).
 * `svdte.dte.DTECat`: Enumeration of each category of `DTEValue`, meaning the string constant before the first `_` in the DTEValue. The associated value corresponds to the value in the *Catálogo Facturación Electrónica*.
 * `svdte.dte.DTE`: Takes a DTE asset type and an *emitter*. Automatically generates a UUID (Código Electrónico) for the DTE.
-* `svdte.loc.Entity`: A *recipient* not domiciled in El Salvador and/or not registered with the fiscal authority. Can be generated from INI configuration.
+* `svdte.loc.InformalEntity`: A *recipient* not domiciled in El Salvador and/or not registered with the fiscal authority. Can be generated from INI configuration.
 * `svdte.loc.TaxEntity`: A *recipient* registered with the fiscal authority. Inherits `Entity`. Can be generated from INI configuration.
 * `svdte.context.Context`: Object containing details about the *emitter*. Can be generated from INI configuration.
-* `svdte.tax.Tax`: Used to accumulate running totals and tax splits when adding lines to an invoice.
+* `svdte.tax.Tax`: Used to calculate and accumulate tax splits when adding lines to an invoice.
 
 Refer to inline documentation for further details.
 
@@ -71,9 +71,9 @@ All of the above expect values from the `DTEValue` enumeration. For further deta
 
 ## Workflow
 
-Create a `Context` with an `Entity` representing the *emitter*, along with `Location`, `Activity` and `Ident` as needed.
+Create a `Context` with an `SelfEntity` representing the *emitter*, along with `Location`, `Activity` and `Ident` as needed.
 
-Similarly, create an `Entity` representing the *receipient*.
+Similarly, create a `TaxEntity` or `InformalEntity`representing the *receipient*.
 
 Create a `DTE` using the *emitter* and *recipient* with the applicable `DTEType`.
 
@@ -84,7 +84,7 @@ Provide values for the data fields that do not (yet) have defaults:
 * `DTECat.TRANSMIT`
 * `DTECat.COND`
 
-Add invoice lines using `svdte.dte.DTE.add_line()`.
+Create and invoice lines of type `svdte.dte.DTELine` using `svdte.dte.DTE.add_line()`. Apply relevant tax objects to each line using `svdte.dte.DTELine.add_tax()`.  
 
 Add payment using `svdte.dte.DTE.add_payment()`.
 
@@ -105,8 +105,8 @@ See the `tests/` folder.
 
 It's early days, so there are many. Let's focus on the most urgent ones:
 
-* The *Número de Control* is fixed at "Sublocation 1" and "unit 1". The only dynamic value is set according to the "establishment type" (CAT-009 Típo de establecimiento); the first character in the *third* section of the code.
-* The tax splitter in `svdte.tax.Tax` only knows about regular 13% VAT and 7% tourist tax.
+* The *Número de Control* is fixed at "Sublocation 1" and "unit 1". The only dynamic value is set according to the "establishment type" (CAT-009 Típo de establecimiento, the first character in the *third* section of the code, aswell as the document type (CAT-002 Tipo de documento, the digit in the second section).
+* The tax splitter in `svdte.tax.Tax` only knows about regular 13% VAT and 5% tourist tax.
 
 
 ## Privacy
