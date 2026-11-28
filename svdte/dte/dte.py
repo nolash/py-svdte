@@ -170,12 +170,19 @@ class DTELine:
             'psv': 0,
             'noGravado': 0,
             }
+
+        # Death and taxes
         for v in self.taxes:
             #self.taxes.append(v.typ.value[1])
             #o['tributos'].append(v.serialize())
             o['tributos'].append(v.typ.value[1])
             if v.typ == DTEValue.TAX_VAT and not self.fiscal:
                 o['ivaItem'] = v.tax_for(self.total)
+       
+        # tributos cannot be empty, has to be null if no taxes
+        if len(o['tributos']) == 0:
+            o['tributos'] = None
+
         return o
 
 
@@ -367,11 +374,6 @@ class DTE(RunningTotal, Exportable):
         #z_net = 0.0
         #z_gross = 0.0
         for v in self.lines:
-#            for tax in v.get_taxes():
-#                (net, tax) = v.tax.apply(v.total)
-#                k = v.tax.typ.value[1]
-#                if z_tax.get(k) == None:
-#                    z_tax[k] = v.tax
             outlines.append(v.serialize())
         o['cuerpoDocumento'] = outlines
 
@@ -381,9 +383,7 @@ class DTE(RunningTotal, Exportable):
 
         tributos = []
         for k in self.taxes.keys():
-            tributos.append(z_tax[k].serialize())
-            #z_net += z_tax[k].net
-            #z_gross += z_tax[k].gross
+            tributos.append(k.serialize())
 
         o['resumen'] = {
                 'totalGravada': self.get_net(),

@@ -362,7 +362,7 @@
 14	59	UNIT_DEFAULT	Unspecified unit
 14	99	UNIT_OTHER	Unit specified in product description
 15	20	TAX_VAT	VAT 13%
-15	59	TAX_TOURIST_ACCOM	Tourist accommodation 7%
+15	59	TAX_TOURIST_ACCOM	Tourist accommodation 5%
 15	D5	TAX_SPECIAL_ASSESS	Other tax special assessment
 15	D4	TAX_SPECIAL_CASE	Other tax special case
 15	55	TAX_OTHER	Other specified

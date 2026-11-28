@@ -22,7 +22,7 @@ class RunningTotal:
         """
         if tax == None:
             return
-        if self.taxes.get(tax) == None:
+        if self.taxes.get(tax) != None:
             return
         self.taxes[tax] = tax.typ.value[1]
         if tax.typ == DTEValue.TAX_VAT:

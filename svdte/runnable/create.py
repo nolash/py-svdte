@@ -16,6 +16,7 @@ argp.add_argument('-r', type=str, help='Read recipient from directory')
 argp.add_argument('-u', action='store_true', help='Unregistered recipient')
 argp.add_argument('-v', action='count', default=0, help='Verbosity')
 argp.add_argument('-d', type=str, help='directory to write json result to')
+argp.add_argument('-x', action="append", type=str, default=[], help='add tax type')
 argp.add_argument('-t', type=str, choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
 args = argp.parse_args()
 
@@ -46,7 +47,11 @@ if args.r:
         bob = TaxEntity.from_config_path(args.r)
 o = DTE(typ, ctx.emitter(), recipient=bob)
 
-tax = Tax(DTEValue.TAX_VAT)
+taxes = []
+for k in args.x:
+    typ = getattr(DTEValue, 'TAX_' + k.upper())
+    taxes.append(Tax(typ))
+
 i = 0
 v = []
 z = 0.0
@@ -58,7 +63,8 @@ while True:
     logg.info('amount {}'.format(amount))
     description = input('line {} description: '.format(i))
     ln = DTELine(amount, description, '0', service=True)
-    ln.add_tax(tax)
+    for tax in taxes:
+        ln.add_tax(tax)
     #o.add_line(amount, description, '0', service=True, tax=tax)
     o.add_line(ln)
     i += 1
