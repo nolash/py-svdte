@@ -127,7 +127,7 @@ Louis Holbrook.
 
 ## Legal
 
-The code of this project is licensed under GNU Affero General Public License 3.0 or later (`AGPL-3.0-or-later`). Its documentation and all other written assets under Creative Commons Attribution-Sharealike 4.0 (`CC-BY-SA-4.0`). Licence texts are packaged with this project.
+The code of this project is licensed under GNU Lesser General Public License 3.0 or later (`LGPL-3.0-or-later`). Its documentation and all other written assets under Creative Commons Attribution-Sharealike 4.0 (`CC-BY-SA-4.0`). Licence texts are packaged with this project.
 
 The licences of its dependencies are:
 

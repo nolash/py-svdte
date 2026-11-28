@@ -69,6 +69,7 @@ while True:
     o.add_line(ln)
     i += 1
 
+# handle payments
 i = 0
 prompt = "payment type:\n\n"
 payment_types = [('cash', None,), ('bitcoin', None,), ('other crypto', 'shitcoin',), ('bank transfer', 'bank',), ('other', None,)]
@@ -80,12 +81,12 @@ s = ''
 while s == '':
     s = input(prompt)
     i = int(s)
-    if i < 1 and i > 4:
+    if i < 1 and i > 5:
         logg.error('invalid value ' + str(i))
         s = ''
 
 k = None
-v = payment_types[int(s)]
+v = payment_types[int(s)-1]
 if v[1] == None:
     k = v[0].upper()
 else:
@@ -94,6 +95,12 @@ else:
 k = "PAY_" + k
 payment_type = getattr(DTEValue, k)
 o.add_payment(payment_type, o.get_gross())
+
+# handle comment
+prompt = "Comment: "
+comment = input(prompt)
+if len(comment) > 0:
+    o.set_comment(comment)
 
 # sane defaults
 o.set(DTEValue.ENV_PROD)

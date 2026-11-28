@@ -236,6 +236,7 @@ class DTE(RunningTotal, Exportable):
         self.rcpt = recipient
         self.lines = []
         self.pay = []
+        self.comment = None
 
 
     def get_ctrl(self):
@@ -321,6 +322,12 @@ class DTE(RunningTotal, Exportable):
         self.v[k] = v
 
 
+    def set_comment(self, v):
+        if self.comment != None:
+            raise AttributeError('comment already set')
+        self.comment = v
+
+
     def serialize(self):
         """Create a dict object mapped to the payment part of the json-schema of the DTE.
 
@@ -397,7 +404,7 @@ class DTE(RunningTotal, Exportable):
                 'subTotal': self.get_net(),
                 'subTotalVentas': self.get_net(),
                 'ivaRete': 0,
-                'observaciones': None,
+                'observaciones': self.comment,
                 'montoTotalOperacion': self.get_gross(),
                 'totalNoGravado': 0,
                 'totalPagar': self.get_gross(),
@@ -414,6 +421,14 @@ class DTE(RunningTotal, Exportable):
 
         if self.typ in [DTEType.FE]:
                 o['resumen']['totalIva'] = z_tax[k].tax
+
+        o['apendice'] = [
+                {
+                    'campo': 'generador',
+                    'etiqueta': 'Aplicación del generador de DTE',
+                    'valor': 'py-svdte v0.1 (https://defalsify.org/src/py-svdte/index.html)',
+                },
+        ]
 
         return o
 

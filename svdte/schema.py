@@ -19,6 +19,7 @@ schemafiles = {
     DTEType.CCFE: 'v4/fe-ccf-v4.json',
     DTEType.FE: 'v2/fe-f-v2.json',
     DTEType.FSEE: 'v2/fe-fse-v2.json',
+    DTEType.CDE: 'v2/fe-cd-v2.json',
         }
 
 

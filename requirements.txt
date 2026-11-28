@@ -1,3 +1,3 @@
-pycountry~=24.2.1
-jsonschema~=4.26
+pycountry~=24.6.1
+jsonschema~=4.25.1
 confini~=0.6.6

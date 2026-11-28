@@ -1,6 +1,13 @@
 """!Running totals and tax calculations.
 """
+import enum
+
 from svdte.dte import DTEValue
+
+class TaxBurden(enum.IntEnum):
+    TAX_VAT    = 13
+    TAX_TOURIST_ACCOM = 5
+
 
 class Tax:
     """!Calculates tax splits for used in the resume part of the DTE asset, aswell as keeping the running total.
@@ -15,7 +22,7 @@ class Tax:
         if typ == DTEValue.TAX_VAT:
             self.pct = 13
         elif typ == DTEValue.TAX_TOURIST_ACCOM:
-            self.pct = 7
+            self.pct = 5
         else:
             if customval < 0 or customval > 100:
                 raise ValueError('invalid tax value invalid: {}'.format(customval))
