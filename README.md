@@ -1,6 +1,6 @@
 # SVDTE python module
 
-This project is an attempt at making an abstracted but accessible library for producing JSON DTE (Documentos Tributarios Electrónicos) assets ready for submission.
+This project is an attempt at making an abstracted but accessible library for producing JSON DTE (Documentos Tributarios Electrónicos) assets used for tax submissions in El Salvador.
 
 It does not include a signer, nor is it opinionated on what kind of signer to use.
 
@@ -20,11 +20,11 @@ The aim is to integrate svdte with the immutable accounting project [usawa](http
 
 ## Content overview
 
-The module packages the official data vocabulary (Catálogo Facturación Electrónica v1.1) from the salvaorean authorities, and assigns them constant identifiers for use with python enums. Where applicable (for example country codes) it uses external authoritative data sources.
+The module packages the official data vocabulary (Catálogo Facturación Electrónica v1.1) from the el salvadorean authorities, and assigns them constant identifiers for use with python enums. Where applicable (for example country codes) it uses external authoritative data sources.
 
-Information about emitters and recipients can be read from INI configuration files.
+Information about emitters and recipients can be defined in and read from INI configuration files.
 
-It provides a number of library classes intended for end-user consumption, described in the next section.
+It provides a number of library classes intended for end-user consumption, described in the "Concepts" section below.
 
 
 ### Tools
@@ -38,12 +38,14 @@ The script in `tools/template.py` allows creating JSON templates from schemas, u
 
 Two roles are defined, *emitter* and *recipient*. The former is the one sending the document, the latter is the one receiving the DTE. Note that there are DTE asset types that *reverse* the flow of value, such as *FSEE* (Factura Sujeto Excluido Electronico).
 
-The end-user classes and enumerators are:
+
+### Classes
 
 * `svdte.dte.DTEType`: Enumerated value of digital DTE asset types, keyed by their official abbreviation.
 * `svdte.dte.DTEValue`: Enumeration of the official data vocabulary (Catálogo Facturación Electrónica v1.1).
 * `svdte.dte.DTECat`: Enumeration of each category of `DTEValue`, meaning the string constant before the first `_` in the DTEValue. The associated value corresponds to the value in the *Catálogo Facturación Electrónica*.
-* `svdte.dte.DTE`: Takes a DTE asset type and an *emitter*. Automatically generates a UUID (Código Electrónico) for the DTE.
+* `svdte.dte.DTE`: Takes a DTE asset type, an *emitter* and, if required, a *recipient*. Automatically generates a UUID (Código Electrónico) for the DTE.
+* `svdte.dte.DTELine`: A single line item for DTE invoices.
 * `svdte.loc.InformalEntity`: A *recipient* not domiciled in El Salvador and/or not registered with the fiscal authority. Can be generated from INI configuration.
 * `svdte.loc.TaxEntity`: A *recipient* registered with the fiscal authority. Inherits `Entity`. Can be generated from INI configuration.
 * `svdte.context.Context`: Object containing details about the *emitter*. Can be generated from INI configuration.
