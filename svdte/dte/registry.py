@@ -1,11 +1,13 @@
 import os
 import logging
 import enum
+import csv
 
 from pycountry import countries
 
 logg = logging.getLogger('dte')
 
+_location_idx = None
 
 class DTEType(enum.Enum):
     """!DTE asset type.
@@ -27,6 +29,7 @@ class DTEType(enum.Enum):
 
 script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, '..', 'data')
+cache_path = os.path.join(script_path, '..', 'cache')
 item_path = os.path.join(data_path, 'fields.csv')
 i = 0
 fieldidx = {}
@@ -68,14 +71,17 @@ def cat_from_key(s):
     except AttributeError:
         pass 
     return r
+
+
+def cat_from_value(v):
+    s = v.name
+    return cat_from_key(s)
     
 
 ## @class svdte.dte.registry.DTECat
 ## @brief Enumeration of all CAT-XXX sections in the official vocabulary in *Catálogos Facturicación Electrónica*.
 ##
 ## The values are dynamically assigned. See `svdte/data/values.csv`
-
-
 item_path = os.path.join(data_path, 'values.csv')
 if not os.path.exists(item_path):
     i = 0
@@ -110,6 +116,7 @@ while True:
 f.close()
 
 DTEValue = enum.Enum('DTEValue', vals)
+DTEValue.UNIT_DEFAULT = DTEValue.UNIT_OTHER
 
 ## @class svdte.dte.registry.DTEValue
 ## @brief Enumeration of all values in the official vocabulary from *Catálogos Facturicación Electrónica*.
@@ -124,3 +131,17 @@ for v in countries:
 # ccf json generate
 #item_path = os.path.join(data_path, 'schema', 'v4', 'fe-ccf-v4.json')
 #o = schema_file_to_dict(item_path)
+
+
+def location_link(s):
+    global _location_idx
+    if _location_idx == None:
+        _location_idx = {}
+        fp = os.path.join(data_path, 'values_link.csv')
+        f = open(fp, 'r')
+        o = csv.reader(f, delimiter="\t")
+        for v in o:
+            _location_idx[v[0]] = (v[1], v[2],)
+            logg.debug('associate ' + v[0])
+        f.close()
+    return _location_idx[s]

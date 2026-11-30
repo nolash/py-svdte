@@ -4,9 +4,11 @@ import gettext
 
 from svdte.locale import tr as _
 from svdte.search import Search
-from svdte.dte import DTECat
+from svdte.dte import DTECat, DTEValue
 from svdte.ident import Ident, IdentType
 from svdte.entity import TaxEntity, InformalEntity
+from svdte.loc import DomesticLocation
+from svdte.act import Activity
 
 logging.basicConfig(level=logging.WARNING)
 logg = logging.getLogger()
@@ -60,7 +62,7 @@ def input_domestic(o):
         r = v[0]
     if r == None:
         logg.debug('no district match for {}'.format(s))
-    o['loc'] = r
+    o['loc'] = DomesticLocation(getattr(DTEValue, r))
     logg.info('location {}'.format(o['loc']))
 
 
@@ -90,9 +92,11 @@ def input_activity(o):
         if len(v) > 1:
             search_select(v)
             s = input(ps('Select'))
-            r.append(v[int(s)])
+            #k = getattr(DTEValue, v[int(s)])
+            r.append(Activity(v[int(s)]))
         elif len(v) == 1:
-            r.append(v[0])
+            #k = getattr(DTEValue, v[0])
+            r.append(Activity(v[0]))
         else:
             logg.warning('no match for {}'.format(s))
             continue

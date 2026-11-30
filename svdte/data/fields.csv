@@ -10,7 +10,7 @@
 10	MEDIC	codigo tipo servicio	fe,ccfe
 11	PROD	tipo de item	fe,ffse,ccfe
 12	DEP	departamento	fe,ccfe,cre,cde
-13	MUNICIP	municipio	fe,ffse,ccfe,cre,cde
+13	MUNICIPALITY	municipio	fe,ffse,ccfe,cre,cde
 14	UNIT	unidad de medida	fe,ffse,ccfe,cde
 15	TAX	tributos	fe,ccfe
 16	COND	condicion de la operacion	fe,fsee,ccfe

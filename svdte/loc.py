@@ -1,6 +1,7 @@
 """!Administrative and geographical locations.
 """
 from svdte.dte import DTEValue
+from svdte.dte.registry import location_link
 
 
 class Location:
@@ -28,15 +29,19 @@ class DomesticLocation(Location):
 
     Administrative locations have a dedicated vocabularu, which will be used here.
 
+    The municipality and department will be automatically associated.
+
     @param district The "distrito" part of the location. (\ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue) of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.DISTRICT", corresponding to `CAT-008`.)
-    @param municipality The "municipio" part of the location. (\ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue) of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.MUNICIPAL", corresponding to `CAT-013`.)
-    @param district The "department" part of the location. (\ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue) of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.DEP", corresponding to `CAT-012`.)
     """
-    def __init__(self, district, municipality, department, address=None):
+    #def __init__(self, district, municipality, department, address=None):
+    def __init__(self, district, address=None):
         super(DomesticLocation, self).__init__('SV', address=address)
+        v = location_link(district.name)
         self.dstr = district
-        self.mncp = municipality
-        self.dept = department
+        #self.mncp = municipality
+        self.mncp = getattr(DTEValue, v[0])
+        #self.dept = department
+        self.dept = getattr(DTEValue, v[1])
 
 
     def serialize(self):
@@ -71,8 +76,8 @@ def location_from_config(cfg, domestic=True):
         department = cfg.get('LOCATION_DEPARTMENT')
         loc = DomesticLocation(
                 getattr(DTEValue, district),
-                getattr(DTEValue, municipality),
-                getattr(DTEValue, department),
+#                getattr(DTEValue, municipality),
+#                getattr(DTEValue, department),
                 address=cfg.get('LOCATION_ADDRESS'),
                     )
     else:
