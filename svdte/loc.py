@@ -44,6 +44,10 @@ class DomesticLocation(Location):
         self.dept = getattr(DTEValue, v[1])
 
 
+    def get(self):
+        return (self.dstr, self.mncp, self.dept,)
+
+
     def serialize(self):
         """!Create a dict object mapped to the *location* part of the json-schema of the DTE entity.
 

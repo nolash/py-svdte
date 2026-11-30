@@ -29,7 +29,8 @@ class Activity:
     @todo Make possible to also set by numeric value aswell as enum directly.
     """
     def __init__(self, activity_code):
-        v = getattr(DTEValue, activity_code).value
+        self.typ = getattr(DTEValue, activity_code)
+        v = self.typ.value
         if int(v[0]) != 19:
             raise ValueError('not a valid activity code type')
         self.code = v[1]

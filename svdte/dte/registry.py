@@ -29,7 +29,7 @@ class DTEType(enum.Enum):
 
 script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, '..', 'data')
-cache_path = os.path.join(script_path, '..', 'cache')
+cache_path = os.path.join(data_path, 'cache')
 item_path = os.path.join(data_path, 'fields.csv')
 i = 0
 fieldidx = {}
@@ -81,8 +81,8 @@ def cat_from_value(v):
 ## @class svdte.dte.registry.DTECat
 ## @brief Enumeration of all CAT-XXX sections in the official vocabulary in *Catálogos Facturicación Electrónica*.
 ##
-## The values are dynamically assigned. See `svdte/data/values.csv`
-item_path = os.path.join(data_path, 'values.csv')
+## The values are dynamically assigned. See `CACHEDIR/values.csv`
+item_path = os.path.join(cache_path, 'values.csv')
 if not os.path.exists(item_path):
     i = 0
     fw = open(item_path, 'w')
@@ -137,7 +137,7 @@ def location_link(s):
     global _location_idx
     if _location_idx == None:
         _location_idx = {}
-        fp = os.path.join(data_path, 'values_link.csv')
+        fp = os.path.join(cache_path, 'values_link.csv')
         f = open(fp, 'r')
         o = csv.reader(f, delimiter="\t")
         for v in o:

@@ -6,9 +6,8 @@ import logging
 from whoosh.analysis import LanguageAnalyzer
 from fm_index import MultiFMIndex
 
-from svdte.dte.registry import data_path, cat_from_key
+from svdte.dte.registry import data_path, cat_from_key, cache_path
 
-cache_dir = os.path.join(data_path, 'cache')
 
 logg = logging.getLogger('search')
 
@@ -61,17 +60,17 @@ class Search:
 
 
     def __load_cache(self):
-        fp = os.path.join(cache_dir, 'search.dat')
+        fp = os.path.join(cache_path, 'search.dat')
         f = open(fp, 'rb')
         self.idx = pickle.load(f)
         f.close()
 
-        fp = os.path.join(cache_dir, 'name.dat')
+        fp = os.path.join(cache_path, 'name.dat')
         f = open(fp, 'rb')
         self.idxn = pickle.load(f)
         f.close()
 
-        fp = os.path.join(cache_dir, 'namekeys.dat')
+        fp = os.path.join(cache_path, 'namekeys.dat')
         f = open(fp, 'rb')
         self.k = pickle.load(f)
         f.close()
@@ -97,7 +96,7 @@ class Search:
     def __load_values(self, analyzer):
         if Search.__loadstate & 1:
             return
-        fp = os.path.join(data_path, 'values.csv')
+        fp = os.path.join(cache_path, 'values.csv')
         f = open(fp, 'r')
         o = csv.reader(f, delimiter="\t")
         ln = []
@@ -112,19 +111,19 @@ class Search:
 
 
     def __save_cache(self):
-        os.makedirs(cache_dir, exist_ok=True)
+        os.makedirs(cache_path, exist_ok=True)
 
-        fp = os.path.join(cache_dir, 'search.dat')
+        fp = os.path.join(cache_path, 'search.dat')
         f = open(fp, 'wb')
         pickle.dump(self.idx, f)
         f.close()
 
-        fp = os.path.join(cache_dir, 'name.dat')
+        fp = os.path.join(cache_path, 'name.dat')
         f = open(fp, 'wb')
         pickle.dump(self.idxn, f)
         f.close()
 
-        fp = os.path.join(cache_dir, 'namekeys.dat')
+        fp = os.path.join(cache_path, 'namekeys.dat')
         f = open(fp, 'wb')
         pickle.dump(self.k, f)
         f.close()

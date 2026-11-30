@@ -1,12 +1,14 @@
 import argparse
 import logging
 import gettext
+import os
 
 from svdte.locale import tr as _
 from svdte.search import Search
 from svdte.dte import DTECat, DTEValue
 from svdte.ident import Ident, IdentType
 from svdte.entity import TaxEntity, InformalEntity
+from svdte.entity import to_config as entity_to_config
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
 
@@ -20,6 +22,7 @@ argp.add_argument('-s', type=str, help=_('Store locator'))
 argp.add_argument('-u', action='store_true', help=_('Unregistered recipient'))
 argp.add_argument('-i', '--identify', dest='i', action='store_true', help=_('Register identifiable information'))
 argp.add_argument('-v', action='count', default=0, help=_('Verbosity'))
+argp.add_argument('--label', type=str, help=_('Name of configuration subdirectory to save to'))
 argp.add_argument('--store-type', type=str, choices=['ini'], default='ini', help=_('Store type'))
 args = argp.parse_args()
 
@@ -155,4 +158,14 @@ else:
             location=o.get('loc'),
             ident=o.get('ident'),
             )
-print(r.serialize())
+
+if args.label:
+    fp = os.path.join(args.c, args.label)
+    os.makedirs(fp)
+    fp = os.path.join(fp, args.label + '.ini')
+    f = open(fp, 'w')
+    entity_to_config(r, w=f)
+    print(fp)
+    f.close()
+else:
+    entity_to_config(r)

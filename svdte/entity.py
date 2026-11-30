@@ -1,6 +1,8 @@
 """!Person and legal entities, domiciled and foreign.
 """
 import re
+import configparser
+import sys
 
 from svdte.dte import DTEValue
 from svdte.ident import ident_from_config
@@ -40,6 +42,43 @@ def normalize_registrynumber(v):
     return r
 
 
+def to_config(entity, w=sys.stdout):
+    cfg = configparser.ConfigParser()
+    
+    cfg['self'] = {}
+    cfg['self']['name'] = entity.name
+    if entity.email:
+        cfg['self']['email'] = entity.email
+    if entity.phone:
+        cfg['self']['phone'] = entity.phone
+
+    cfg['ident'] = {}
+    cfg['ident']['typ'] = entity.ident.typ.value
+    if entity.ident.value:
+        cfg['ident']['uid'] =  entity.ident.value
+    if entity.ident.desc:
+        cfg['ident']['description'] = entity.ident.desc
+
+    cfg['location'] = {}
+    cfg['location']['country'] = entity.loc.country
+    if entity.loc.addr:
+        cfg['location']['address'] = entity.loc.addr
+
+    if not entity.taxable:
+        return
+
+    cfg['self']['tax_number'] = entity.nit
+    cfg['self']['registry_number'] = entity.nrc
+    loc = entity.loc.get()
+    cfg['location']['district'] = loc[0].name
+    cfg['location']['department'] = loc[1].name
+    cfg['location']['municipality'] = loc[2].name
+    cfg['activity'] = {}
+    k = ['primary', 'secondary', 'tertiary']
+    for i, v in enumerate(entity.act):
+        cfg['activity'][k[i]] = v.typ.name
+    cfg.write(w)
+
 
 class Entity:
     """!Base class for all entities for use with DTE asset generation.
@@ -64,6 +103,7 @@ class Entity:
         self.ident = ident
         self.loc = loc
         self.err = []
+        self.taxable = False
 
 
     def serialize(self):
@@ -180,6 +220,7 @@ class TaxEntity(Entity):
         if kwargs.get('country') != None:
             country = kwargs.get('country')
         super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), loc=kwargs.get('loc'), ident=kwargs.get('ident'))
+        self.taxable = True
         v = kwargs['registry_number']
         self.nrc = normalize_registrynumber(v)
         v = kwargs['tax_number']

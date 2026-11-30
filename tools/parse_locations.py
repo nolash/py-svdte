@@ -4,7 +4,7 @@ import logging
 import os
 import json
 
-from svdte.dte.registry import data_path
+from svdte.dte.registry import data_path, cache_path
 from svdte.dte import DTECat
 
 logging.basicConfig(level=logging.DEBUG)
@@ -89,7 +89,7 @@ def from_json(w=sys.stdout):
     f = open(fp, 'r')
     o = json.load(f)
     f.close()
-    fp = os.path.join(data_path, 'values_link.csv')
+    fp = os.path.join(cache_path, 'values_link.csv')
     f = open(fp, 'w')
     for v in o['indice_por_nombre']:
         dep = v['dte']['departamento']
