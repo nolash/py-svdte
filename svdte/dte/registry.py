@@ -59,6 +59,17 @@ f.close()
 fieldcount = i
 DTECat = enum.Enum('DTECat', fieldidx)
 
+
+def cat_from_key(s):
+    a = s.split('_', maxsplit=1)
+    r = None
+    try:
+        r = getattr(DTECat, a[0])
+    except AttributeError:
+        pass 
+    return r
+    
+
 ## @class svdte.dte.registry.DTECat
 ## @brief Enumeration of all CAT-XXX sections in the official vocabulary in *Catálogos Facturicación Electrónica*.
 ##

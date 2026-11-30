@@ -185,7 +185,7 @@ class TaxEntity(Entity):
         v = kwargs['tax_number']
         self.nit = normalize_taxnumber(v)
         self.loc = kwargs['location']
-        self.act = kwargs['activity']
+        self.act = [kwargs['activity']]
 
 
     def serialize(self):
@@ -196,9 +196,15 @@ class TaxEntity(Entity):
         o['nit'] = self.nit
         o['nombreComercial'] = self.name
         o['direccion'] = self.loc.serialize()
-        o['codActividad'] = self.act.code
-        o['descActividad'] = self.act.desc
+        o['codActividad'] = self.act[0].code
+        o['descActividad'] = self.act[0].desc
         return o
+
+
+    def add_activity(self, v):
+        if len(self.act) > 3:
+            raise IndexError('Max 3 activities')
+        self.act.append(v)
 
 
     def validate(self):

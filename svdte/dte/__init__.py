@@ -4,5 +4,5 @@
 import os
 import enum
 
-from .registry import fields, fieldinfo, vals, logg, DTEValue, DTEType
+from .registry import fields, fieldinfo, vals, logg, DTEValue, DTEType, DTECat
 from .dte import DTE, DTELine
