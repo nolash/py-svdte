@@ -1,7 +1,7 @@
 import os
 import gettext
 
-from svdte.dte.registry import data_path
+from svdte.registry import data_path
 
 fp = os.path.join(data_path, 'locale')
 

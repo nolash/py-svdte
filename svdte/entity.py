@@ -4,7 +4,7 @@ import re
 import configparser
 import sys
 
-from svdte.dte import DTEValue
+from svdte.registry import DTEValue
 from svdte.ident import ident_from_config
 from svdte.act import activity_from_config
 from svdte.loc import location_from_config
@@ -12,6 +12,7 @@ from svdte.config import load_config
 
 re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
 re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
+re_labelchar = re.compile('[0-9][a-z][A-Z]')
 
 
 def normalize_taxnumber(v):
@@ -25,6 +26,7 @@ def normalize_taxnumber(v):
     if not re_taxnumber.match(r):
         raise ValueError('invalid tax number: ' + v)
     return r
+
 
 def normalize_registrynumber(v):
     """!Strip tax number (NIT) of non-numeric parts, and validate the value.
@@ -80,6 +82,11 @@ def to_config(entity, w=sys.stdout):
     cfg.write(w)
 
 
+def to_label(v):
+    v = v.replace(' ', '')
+    return v
+
+
 class Entity:
     """!Base class for all entities for use with DTE asset generation.
 
@@ -96,13 +103,16 @@ class Entity:
     @exception TypeError Invalid value for parameter
     @todo Allow optional use of :py:class:`svdte.loc.Location` to define a non-domiciled location.
     """
-    def __init__(self, name=None, email=None, phone=None, loc=None, ident=None):
+    def __init__(self, name=None, email=None, phone=None, loc=None, ident=None, label=None):
         self.name = name
         self.email = email
         self.phone = phone
         self.ident = ident
         self.loc = loc
         self.err = []
+        if label == None:
+            label = to_label(name)
+        self.label = label
         self.taxable = False
 
 
@@ -186,6 +196,10 @@ class InformalEntity(Entity):
 
 
     @staticmethod
+    def deserialize(o):
+        pass
+
+    @staticmethod
     def from_config_path(config_dir='./config'):
         """!Create an entity from a configuration file.
 
@@ -219,7 +233,7 @@ class TaxEntity(Entity):
         country = 'SV'
         if kwargs.get('country') != None:
             country = kwargs.get('country')
-        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), loc=kwargs.get('loc'), ident=kwargs.get('ident'))
+        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), loc=kwargs.get('loc'), ident=kwargs.get('ident'), label=kwargs.get('label'))
         self.taxable = True
         v = kwargs['registry_number']
         self.nrc = normalize_registrynumber(v)

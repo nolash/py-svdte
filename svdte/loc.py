@@ -1,7 +1,6 @@
 """!Administrative and geographical locations.
 """
-from svdte.dte import DTEValue
-from svdte.dte.registry import location_link
+from svdte.registry import location_link, DTEValue
 
 
 class Location:

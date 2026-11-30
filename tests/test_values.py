@@ -2,7 +2,8 @@ import unittest
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from svdte.dte import DTE, DTEType, DTEValue, DTELine
+from svdte.dte import DTE, DTELine
+from svdte.registry import DTEValue, DTEType
 from svdte.entity import TaxEntity, InformalEntity, SelfEntity
 from svdte.ident import IdentType, Ident
 from svdte.loc import DomesticLocation
@@ -41,9 +42,11 @@ class TestValues(unittest.TestCase):
         o.set(DTEValue.TRANSMIT_NORMAL)
         o.set(DTEValue.COND_SETTLED)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        o.add_line(12.123421, 'Very unhealthy food', '42', tax=tax)
+        v = DTELine(12.123421, 'Very unhealthy food', '42')
+        o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
-        print(o.export())
+        r = o.export()
+        #oo = DTE.imprt(r)
 
 
 if __name__ == '__main__':

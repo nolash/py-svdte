@@ -2,7 +2,7 @@ import unittest
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from svdte.dte import DTEValue
+from svdte.registry import DTEValue
 from svdte.tax import Tax
 
 

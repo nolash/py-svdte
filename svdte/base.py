@@ -17,8 +17,11 @@ class Exportable:
     """!Abstract class for classes that enable JSON export.
     """
 
-    
     def get_uu(self):
+        raise NotImplementedError()
+
+
+    def get_uu_bytes(self):
         raise NotImplementedError()
 
 
@@ -31,6 +34,14 @@ class Exportable:
 
 
     def serialize(self):
+        """!Create a dict object for the implementing object mapped to the of the json-schema of the DTE.
+
+        @return Serialized object as dict
+        """
+        raise NotImplementedError()
+
+
+    def deserialize(self):
         """!Create a dict object for the implementing object mapped to the of the json-schema of the DTE.
 
         @return Serialized object as dict
@@ -55,6 +66,15 @@ class Exportable:
         self.schema_validate(o)
         s = json.dumps(o)
         return s
+
+
+    @classmethod
+    def imprt(clas, s):
+        o = json.loads(s)
+        #self.schema_validate(o)
+        r = clas.deserialize(o)
+        r.schema_validate(o)
+        return r
 
 
     def export_io(self, w):

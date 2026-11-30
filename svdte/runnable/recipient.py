@@ -23,8 +23,8 @@ def main():
     argp.add_argument('-u', action='store_true', help=_('Unregistered recipient'))
     argp.add_argument('-i', '--identify', dest='i', action='store_true', help=_('Register identifiable information'))
     argp.add_argument('-v', action='count', default=0, help=_('Verbosity'))
-    argp.add_argument('--label', type=str, help=_('Name of configuration subdirectory to save to'))
-    argp.add_argument('--store-type', type=str, choices=['ini'], default='ini', help=_('Store type'))
+    argp.add_argument('--label', type=str, help=_('Set label for the recipient.'))
+    argp.add_argument('--store', action='store_true', help=_('If set, stores recipient to the configuration subdirectory, under the label name'))
     args = argp.parse_args()
 
     if args.v == 1:
@@ -147,6 +147,7 @@ def main():
                 registry_number=o.get('nrc'),
                 tax_number=o.get('nit'),
                 activity=o.get('act')[0],
+                label=args.label,
                 )
         for i, v in enumerate(o.get('act')):
             if i == 0:
@@ -159,12 +160,13 @@ def main():
                 phone=o.get('phone'),
                 location=o.get('loc'),
                 ident=o.get('ident'),
+                label=args.label,
                 )
 
-    if args.label:
-        fp = os.path.join(args.c, args.label)
+    if args.store:
+        fp = os.path.join(args.c, r.label)
         os.makedirs(fp)
-        fp = os.path.join(fp, args.label + '.ini')
+        fp = os.path.join(fp, r.label + '.ini')
         f = open(fp, 'w')
         entity_to_config(r, w=f)
         print(fp)

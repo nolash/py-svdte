@@ -4,10 +4,11 @@ import enum
 import datetime
 import uuid
 
-from svdte.base import Exportable
-from svdte.tax import Tax 
-from svdte.running import RunningTotal
-from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue
+from .base import Exportable
+from .tax import Tax 
+from .running import RunningTotal
+from .entity import TaxEntity, SelfEntity, InformalEntity
+from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue, DTETypeReverse
 
 
 class DTECtrl(enum.Enum):
@@ -200,7 +201,6 @@ class DTE(RunningTotal, Exportable):
     def __init__(self, typ, emitter, recipient=None):
         super(DTE, self).__init__()
         k = typ.value
-        logg.debug('New document ' + k)
         self.uu = uuid.uuid4()
         self.typ = typ
         self.v = []
@@ -247,6 +247,10 @@ class DTE(RunningTotal, Exportable):
         """
         s = str(self.uu)
         return s.upper()
+
+
+    def get_uu_bytes(self):
+        return self.uu.bytes
 
 
     def get_type(self):
@@ -300,6 +304,15 @@ class DTE(RunningTotal, Exportable):
         if self.comment != None:
             raise AttributeError('comment already set')
         self.comment = v
+
+    
+    @staticmethod
+    def deserialize(o):
+        typ = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
+        emitter = SelfEntity.deserialize(o['emisor'])
+        recipient = SelfEntity.deserialize(o['receptor'])
+        r = DTE(typ, emitter, recipient=recipient)
+        return r
 
 
     def serialize(self):

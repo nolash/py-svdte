@@ -6,7 +6,7 @@ import logging
 from whoosh.analysis import LanguageAnalyzer
 from fm_index import MultiFMIndex
 
-from svdte.dte.registry import data_path, cat_from_key, cache_path
+from svdte.registry import data_path, cat_from_key, cache_path
 
 
 logg = logging.getLogger('search')

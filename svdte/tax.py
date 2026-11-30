@@ -2,7 +2,7 @@
 """
 import enum
 
-from svdte.dte import DTEValue
+from svdte.registry import DTEValue
 
 class TaxBurden(enum.IntEnum):
     TAX_VAT    = 13

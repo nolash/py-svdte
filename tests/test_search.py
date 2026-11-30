@@ -2,7 +2,7 @@ import unittest
 import logging
 
 from svdte.search import Search
-from svdte.dte.registry import DTECat
+from svdte.registry import DTECat
 
 logging.basicConfig(level=logging.DEBUG)
 

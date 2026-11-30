@@ -7,8 +7,7 @@ import logging
 
 from jsonschema import validate
 
-from svdte.dte.registry import data_path
-from svdte.dte import DTEType
+from svdte.registry import data_path, DTEType
 
 logg = logging.getLogger('schema')
 

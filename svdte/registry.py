@@ -28,7 +28,7 @@ class DTEType(enum.Enum):
 
 
 script_path = os.path.realpath(os.path.dirname(__file__))
-data_path = os.path.join(script_path, '..', 'data')
+data_path = os.path.join(script_path, 'data')
 cache_path = os.path.join(data_path, 'cache')
 
 item_path = os.path.join(data_path, 'fields.csv')
@@ -79,7 +79,7 @@ def cat_from_value(v):
     return cat_from_key(s)
     
 
-## @class svdte.dte.registry.DTECat
+## @class svdte.registry.DTECat
 ## @brief Enumeration of all CAT-XXX sections in the official vocabulary in *Catálogos Facturicación Electrónica*.
 ##
 ## The values are dynamically assigned. See `CACHEDIR/values.csv`
@@ -108,19 +108,26 @@ if not os.path.exists(item_path):
 i = 0
 vals = {}
 f = open(item_path, 'r')
+typs_r = {}
 while True:
     i += 1
     v = f.readline()
     if len(v) == 0:
         break
     v = v.split("\t")
-    vals[v[2]] = (int(v[0]), v[1], v[3].strip(),)
+    n = int(v[0])
+    vals[v[2]] = (n, v[1], v[3].strip(),)
+    if n == 2:
+        typs_r[v[1]] = v[2]
+        logg.debug('typsr {}'.format(v[1]))
 f.close()
 
 DTEValue = enum.Enum('DTEValue', vals)
+DTETypeReverse = enum.Enum('DTETypeReverse', typs_r)
 DTEValue.UNIT_DEFAULT = DTEValue.UNIT_OTHER
 
-## @class svdte.dte.registry.DTEValue
+
+## @class svdte.registry.DTEValue
 ## @brief Enumeration of all values in the official vocabulary from *Catálogos Facturicación Electrónica*.
 ## 
 ## The values are dynamically assigned. See `svdte/data/values.csv`

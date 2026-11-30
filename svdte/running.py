@@ -2,7 +2,7 @@
 """
 import logging
 
-from svdte.dte import DTEValue
+from svdte.registry import DTEValue
 
 logg = logging.getLogger('running')
 
