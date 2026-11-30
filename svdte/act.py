@@ -29,12 +29,18 @@ class Activity:
     @todo Make possible to also set by numeric value aswell as enum directly.
     """
     def __init__(self, activity_code):
-        self.typ = getattr(DTEValue, activity_code)
+        if not isinstance(activity_code, DTEValue):
+            activity_code = getattr(DTEValue, activity_code)
+        self.typ = activity_code
         v = self.typ.value
         if int(v[0]) != 19:
             raise ValueError('not a valid activity code type')
         self.code = v[1]
         self.desc = v[2]
+
+
+    def __str__(self):
+        return self.desc
 
 
 def activity_from_config(cfg, activity_type=ActivityType.PRIMARY):

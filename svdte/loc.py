@@ -65,6 +65,13 @@ class DomesticLocation(Location):
                 "complemento": addr,
                 }
 
+    def __str__(self):
+        return "{}, {}, {}".format(
+                self.dstr.value[2],
+                self.mncp.value[2],
+                self.dept.value[2],
+                )
+
 
 def location_from_config(cfg, domestic=True):
     """!Instantiate a location object from a configuation object.

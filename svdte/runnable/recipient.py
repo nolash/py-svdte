@@ -46,10 +46,11 @@ def main():
             o['country'] = input(ps('Country'))
 
 
-    def search_select(a):
+    def search_select(a, clas=DomesticLocation):
         r = []
         for i, v in enumerate(a):
-            print('{}: {}'.format(i, v))
+            o = clas(getattr(DTEValue, v))
+            print('{}: {}'.format(i, str(o)))
             r.append(v)
         return r
 
@@ -94,7 +95,7 @@ def main():
                 continue
             v = srch.get(s, DTECat.ACT)
             if len(v) > 1:
-                search_select(v)
+                search_select(v, clas=Activity)
                 s = input(ps('Select'))
                 #k = getattr(DTEValue, v[int(s)])
                 r.append(Activity(v[int(s)]))
