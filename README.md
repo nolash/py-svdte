@@ -140,4 +140,6 @@ The licences of its dependencies are:
 
 The official vocabulary lists and schemas bundled with this project are assumed to be in **Public Domain**.
 
+Source used to link the administrative location vocabulary is https://github.com/chivichi3143/catalogo-geo-dte-el-salvador. The data source is unknown and the license is unspecified.
+
 Copyright of all new written material in this project is held by Nodominium S.A.S. de C.V. in El Salvador, all rights reserved.
