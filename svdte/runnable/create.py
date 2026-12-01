@@ -5,6 +5,7 @@ import logging
 from svdte.context import Context
 from svdte.entity import InformalEntity, TaxEntity
 from svdte.dte import DTE, DTEType, DTEValue, DTELine
+from svdte.act import ActivityType
 from svdte.tax import Tax
 
 logging.basicConfig(level=logging.WARNING)
@@ -19,6 +20,8 @@ def main():
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
     argp.add_argument('-d', type=str, help='directory to write json result to')
     argp.add_argument('-x', action="append", type=str, default=[], help='add tax type')
+    argp.add_argument('--sec', '--secondary', dest='sec', action="store_true", help='Book as secondary activity')
+    argp.add_argument('--ter', '--tertiary', dest='ter', action="store_true", help='Book as tertiary activity')
     argp.add_argument('-t', type=str, choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
     args = argp.parse_args()
 
@@ -27,7 +30,14 @@ def main():
     elif args.v > 1:
         logg.setLevel(logging.DEBUG)
 
+    if args.sec and args.ter:
+        logg.error('Cannot book for two activities (secondary and tertiary) simultaneously')
+
     ctx = Context.from_config_path(args.c)
+    if args.sec:
+        ctx.set_activity_type(ActivityType.SECONDARY)
+    elif args.ter:
+        ctx.set_activity_type(ActivityType.TERTIARY)
     logg.debug(ctx)
 
     typ = None

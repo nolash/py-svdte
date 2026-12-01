@@ -1,4 +1,5 @@
 import enum
+import zlib
 
 import lmdb
 
@@ -64,4 +65,4 @@ class Store:
         tx = self.db.begin()
         v = tx.get(k)
         s = zlib.decompress(v)
-        return v
+        return s

@@ -3,16 +3,19 @@
 import re
 import configparser
 import sys
+import logging
 
 from svdte.registry import DTEValue
 from svdte.ident import ident_from_config
-from svdte.act import activity_from_config
+from svdte.act import activity_from_config, ActivityType
 from svdte.loc import location_from_config
 from svdte.config import load_config
 
 re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
 re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
 re_labelchar = re.compile('[0-9][a-z][A-Z]')
+
+logg = logging.getLogger('entity')
 
 
 def normalize_taxnumber(v):
@@ -240,7 +243,10 @@ class TaxEntity(Entity):
         v = kwargs['tax_number']
         self.nit = normalize_taxnumber(v)
         self.loc = kwargs['location']
-        self.act = [kwargs['activity']]
+        self.act = kwargs['activity']
+        if not isinstance(self.act, list):
+            self.act = [self.act]
+        self.active = 0
 
 
     def serialize(self):
@@ -251,8 +257,10 @@ class TaxEntity(Entity):
         o['nit'] = self.nit
         o['nombreComercial'] = self.name
         o['direccion'] = self.loc.serialize()
-        o['codActividad'] = self.act[0].code
-        o['descActividad'] = self.act[0].desc
+
+        act = self.current_activity()
+        o['codActividad'] = act.code
+        o['descActividad'] = act.desc
         return o
 
 
@@ -260,6 +268,17 @@ class TaxEntity(Entity):
         if len(self.act) > 3:
             raise IndexError('Max 3 activities')
         self.act.append(v)
+
+
+    def use_activity(self, typ):
+        if not isinstance(typ, ActivityType):
+            raise ValueError('Must be ActivityType')
+        self.active = typ.value
+
+
+    def current_activity(self):
+        logg.debug('acts {} active {}'.format(self.act, self.active))
+        return self.act[self.active]
 
 
     def validate(self):

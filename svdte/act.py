@@ -5,14 +5,14 @@ import enum
 from svdte.registry import DTEValue
 
 
-class ActivityType(enum.Enum):
+class ActivityType(enum.IntEnum):
     """!Defines which of the three allowed activity types an activity is set for.
 
     Entities in El Salvador may only have three activities registered at any one time, in cardinal sequence.
     """
-    PRIMARY = 'primary'
-    SECONDARY = 'secondary'
-    TERTIARY = 'tertiary'
+    PRIMARY = 0
+    SECONDARY = 1
+    TERTIARY = 2
 
 
 class Activity:
@@ -43,7 +43,7 @@ class Activity:
         return self.desc
 
 
-def activity_from_config(cfg, activity_type=ActivityType.PRIMARY):
+def activity_from_config(cfg):
     """!Generate an @ref act::Activity "svdte.act.Activity" instance from values in config.
 
     The activity type defaults to `UNKNOWN` if not specified.
@@ -52,6 +52,10 @@ def activity_from_config(cfg, activity_type=ActivityType.PRIMARY):
     @param activity_type The priority position of the activity for the entity. (\ref act.ActivityType)
     @return The activity object (\ref act.Activity)
     """
-    k = "ACTIVITY_" + activity_type.value.upper()
-    v = cfg.get(k)
-    return Activity(v)
+    r = []
+    for s in ['PRIMARY', 'SECONDARY', 'TERTIARY']:
+        k = "ACTIVITY_" + s
+        v = cfg.get(k)
+        if v != None:
+            r.append(Activity(v))
+    return r

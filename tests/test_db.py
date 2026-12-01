@@ -10,6 +10,11 @@ logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 
 
+class TestExporter():
+
+    def export(self):
+        return b'\x05\x06'
+
 class TestDb(unittest.TestCase):
 
     def setUp(self):
@@ -40,10 +45,10 @@ class TestDb(unittest.TestCase):
     def test_store_dte(self):
         o = Store(self.fp)
         k = b'\x03\x04'
-        v = b'\x05\x06'
+        v = TestExporter()
         o.put_dte(DTEValue.DOC_INVOICE, k, v)
         r = o.get_dte(DTEValue.DOC_INVOICE, k)
-        self.assertEqual(r, v)
+        self.assertEqual(r, v.export())
 
 
 if __name__ == '__main__':

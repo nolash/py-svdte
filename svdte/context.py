@@ -4,7 +4,6 @@ from .entity import SelfEntity
 from .ident import Ident, IdentType
 from .loc import DomesticLocation
 from .config import load_config
-from .act import Activity, ActivityType
 
 
 class Context:
@@ -53,6 +52,11 @@ class Context:
         @return recipient as \ref entity.InformalEntity or \ref entity.TaxEntity.
         """
         return self.rcpt
+
+
+
+    def set_activity_type(self, typ):
+        self.o.use_activity(typ)
 
 
     def __str__(self):
