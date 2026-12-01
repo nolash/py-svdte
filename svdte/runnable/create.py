@@ -64,7 +64,7 @@ def main():
         amount = float(s)
         logg.info('amount {}'.format(amount))
         description = input('line {} description: '.format(i))
-        ln = DTELine(amount, description, '0', service=True)
+        ln = DTELine(amount, '0', description, service=True)
         for tax in taxes:
             ln.add_tax(tax)
         #o.add_line(amount, description, '0', service=True, tax=tax)

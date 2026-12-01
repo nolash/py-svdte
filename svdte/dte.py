@@ -9,6 +9,7 @@ from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, SelfEntity, InformalEntity
 from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue, DTETypeReverse
+from . import version_string
 
 
 class DTECtrl(enum.Enum):
@@ -148,7 +149,8 @@ class DTELine:
             'numItem': self.num,
             'tipoItem': int(self.typ.value[1]),
             'descripcion': self.desc,
-            'numeroDocumento': str(self.uu),
+            #'numeroDocumento': str(self.uu),
+            'numeroDocumento': None,
             'codigo': self.code,
             'cantidad': self.qty,
             'uniMedida': int(self.unit.value[1]),
@@ -409,7 +411,7 @@ class DTE(RunningTotal, Exportable):
                 {
                     'campo': 'generador',
                     'etiqueta': 'Aplicación del generador de DTE',
-                    'valor': 'py-svdte v0.1 (https://defalsify.org/src/py-svdte/index.html)',
+                    'valor': 'py-svdte {} (http://defalsify.org/git/py-svdte)'.format(version_string()),
                 },
         ]
 
