@@ -325,7 +325,6 @@ class TaxEntity(Entity):
 
 
     def current_activity(self):
-        logg.debug('acts {} active {}'.format(self.act, self.active))
         return self.act[self.active]
 
 

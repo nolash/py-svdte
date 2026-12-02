@@ -1,5 +1,7 @@
 import enum
 
+from .registry import DTEValue
+
 
 def ident_deserialize(o):
     return None

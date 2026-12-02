@@ -6,7 +6,7 @@ logging.basicConfig(level=logging.DEBUG)
 from svdte.dte import DTE, DTELine
 from svdte.registry import DTEValue
 from svdte.entity import TaxEntity, InformalEntity, SelfEntity
-from svdte.ident import IdentType, Ident
+from svdte.ident import Ident
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
 from svdte.tax import Tax
@@ -17,7 +17,7 @@ logg = logging.getLogger()
 class TestValues(unittest.TestCase):
 
     def setUp(self):
-        self.ident = Ident(IdentType.PASSPORT, '12345678')
+        self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
 #        self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA, DTEValue.MUNICIPALITY_LA_UNION_SUR, DTEValue.DEP_LA_UNION)
         self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
         self.activity = Activity('ACT_ALOJAMIENTO_NCP')

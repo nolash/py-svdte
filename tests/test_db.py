@@ -27,7 +27,7 @@ class TestDb(unittest.TestCase):
 
 
     def test_makekey(self):
-        v = dtetyp_key(DTEValue.DOC_INVOICE, b'\x03\x04')
+        v = dtetyp_key(DTEValue.DOC_FE, b'\x03\x04')
         self.assertEqual(v, b'\x02\x01\x03\x04')
         with self.assertRaises(ValueError):
             v = dtetyp_key(DTEValue.ENV_TEST, b'\x03\x04')
@@ -46,8 +46,8 @@ class TestDb(unittest.TestCase):
         o = Store(self.fp)
         k = b'\x03\x04'
         v = TestExporter()
-        o.put_dte(DTEValue.DOC_INVOICE, k, v)
-        r = o.get_dte(DTEValue.DOC_INVOICE, k)
+        o.put_dte(DTEValue.DOC_FE, k, v)
+        r = o.get_dte(DTEValue.DOC_FE, k)
         self.assertEqual(r, v.export())
 
 

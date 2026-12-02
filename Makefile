@@ -3,3 +3,7 @@ all:
 
 docs:
 	doxygen svdte.doxygen
+
+
+test:
+	python -m unittest discover -s tests

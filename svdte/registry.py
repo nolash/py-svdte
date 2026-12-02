@@ -159,7 +159,6 @@ def location_link(s):
         o = csv.reader(f, delimiter="\t")
         for v in o:
             _location_idx[v[0]] = (v[1], v[2],)
-            logg.debug('associate ' + v[0])
         f.close()
     return _location_idx[s]
 
