@@ -43,12 +43,12 @@ def main():
     typ = None
     if args.t == None:
         if args.u:
-            typ = getattr(DTEValue, 'DOC_INVOICE') 
+            typ = getattr(DTEValue, 'DOC_FE') 
         else:
-            typ = getattr(DTEValue, 'DOC_FISCAL') 
+            typ = getattr(DTEValue, 'DOC_CCFE') 
     else:
         typ = getattr(DTEValue, typ_translate[DTECat.DOC.name + '_' + args.t.upper()])
-    if args.u and typ in [DTEValue.DOC_FISCAL]:
+    if args.u and typ in [DTEValue.DOC_CCFE]:
         raise ValueError('Unregistered entity with DTE saset only for registered.')
 
     bob = None
@@ -77,7 +77,6 @@ def main():
         ln = DTELine(amount, '0', description, service=True)
         for tax in taxes:
             ln.add_tax(tax)
-        #o.add_line(amount, description, '0', service=True, tax=tax)
         o.add_line(ln)
         i += 1
 
