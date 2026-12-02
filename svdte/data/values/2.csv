@@ -1,13 +1,13 @@
-2	01	DOC_INVOICE	Invoice
-2	03	DOC_FISCAL	Fiscal invoice
-2	04	DOC_REMIT	Note of remittance
-2	05	DOC_CREDIT	Note of credit
-2	06	DOC_DEBIT	Note of debit
-2	07	DOC_RETENTION	Note of withholding
-2	08	DOC_SETTLE	Note of settlement
-2	09	DOC_SETTLE_ACCOUNT	Documento contable liquidacion
-2	11	DOC_EXPORT	Export invoice
-2	14	DOC_EXCLUDE	Fiscal invoice unregistered
-2	15	DOC_DONATE	Note of donation
-2	17	DOC_SPEC	Event special operation
-2	18	DOC_RETURN	Event return
+2	01	DOC_FE	Invoice
+2	03	DOC_CCFE	Fiscal invoice
+2	04	DOC_NRE	Note of remittance
+2	05	DOC_NCE	Note of credit
+2	06	DOC_NDE	Note of debit
+2	07	DOC_CRE	Note of withholding
+2	08	DOC_CLE	Note of settlement
+2	09	DOC_DCLE	Documento contable liquidacion
+2	11	DOC_FEXE	Export invoice
+2	14	DOC_FSEE	Fiscal invoice unregistered
+2	15	DOC_CDE	Note of donation
+2	17	DOC_EV_OPSPEC	Event special operation
+2	18	DOC_EV_RET	Event return

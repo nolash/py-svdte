@@ -97,11 +97,11 @@ def main():
             if len(v) > 1:
                 search_select(v, clas=Activity)
                 s = input(ps('Select'))
-                #k = getattr(DTEValue, v[int(s)])
-                r.append(Activity(v[int(s)]))
+                k = v[int(s)]  
+                r.append(Activity(k))
             elif len(v) == 1:
-                #k = getattr(DTEValue, v[0])
-                r.append(Activity(v[0]))
+                k = v[0]
+                r.append(Activity(k))
             else:
                 logg.warning('no match for {}'.format(s))
                 continue

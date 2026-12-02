@@ -7,26 +7,11 @@ import uuid
 from .base import Exportable
 from .tax import Tax 
 from .running import RunningTotal
-from .entity import TaxEntity, SelfEntity, InformalEntity
-from .registry import logg, fieldcount, fields, fieldinfo, DTEType, DTECat, DTEValue, DTETypeReverse
+from .entity import TaxEntity, SelfEntity, InformalEntity, entity_deserialize
+from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse
 from . import version_string
 
 
-class DTECtrl(enum.Enum):
-    """!Control identfiers for _Número de Control_.
-    
-    Corresponds to @ref svdte::dte::registry::DTECat "svdte.dte.DTECat.EST".
-
-    Concerns the first character of third character group in the _Número de Control_ (The `X` in `DTE-03-X000....`).
-
-    The enumeration keys are mapped to values from `CAT-009` in *Catálogos Facturicación Electrónica*.
-
-    @todo Generate dynamically from the csv source file.
-    """
-    EST01 = 'S'
-    EST02 = 'M'
-    EST04 = 'B'
-    EST07 = 'P'
    
 
 class DTEPayment:
@@ -67,7 +52,7 @@ class DTELine:
 
     The numeric index must be serial and unique within every single DTE"
 
-    If fiscal is set to True, the VAT will be recorded as a tax credit (e.g. DTE asset @ref svdte::dte::registry::DTEType "DTEType.CCFE"). Otherwise, the VAT tax will be an opaque part of the total (e.g. DTE asset svdte::dte::registry::DTEType "DTEType.FE").
+    If fiscal is set to True, the VAT will be recorded as a tax credit (e.g. DTE asset `CCFE`). Otherwise, the VAT tax will be an opaque part of the total (e.g. DTE asset `FE`).
 
     @param unitprice: The price of the unit defined in the line item, as float. 
     @param localcode The code the *emitter* uses to reference the product.
@@ -208,15 +193,13 @@ class DTE(RunningTotal, Exportable):
         self.v = []
         for i in range(fieldcount):
             self.v.append(None)
-        doc = None
-        if typ == DTEType.CCFE:
-            doc = DTEValue.DOC_FISCAL
-        if typ == DTEType.FE:
-            doc = DTEValue.DOC_INVOICE
+        doc = typ
         self.v[int(DTECat.DOC.value)] = doc.value[1]
         self.v[int(DTECat.GEN.value)] = DTEValue.GEN_ELECTRONIC.value[1]
-        self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
-        self.k = fields[typ.name]
+        #self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
+
+        k = typ.name.replace(DTECat.DOC.name + '_', '')
+        self.k = fields[k]
         self.dt = None
         self.emit = emitter
         self.rcpt = recipient
@@ -234,9 +217,9 @@ class DTE(RunningTotal, Exportable):
         @todo Enable full control of all the parts of the control string.
         """
         doc = int(self.v[int(DTECat.DOC.value)])
-        v = self.v[int(DTECat.EST.value)]
-        est = getattr(DTECtrl, 'EST' + v).value
-        return 'DTE-{:02d}-{}000P001-000000000000001'.format(doc, est)
+        suffix = self.emit.get_ctrl_suffix()
+
+        return 'DTE-{:02d}-{}'.format(doc, suffix)
 
 
     def get_uu(self):
@@ -310,9 +293,11 @@ class DTE(RunningTotal, Exportable):
     
     @staticmethod
     def deserialize(o):
-        typ = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
+        v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
+        typ = getattr(DTEValue, v.value)
+        logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
         emitter = SelfEntity.deserialize(o['emisor'])
-        recipient = SelfEntity.deserialize(o['receptor'])
+        recipient = entity_deserialize(o['receptor'])
         r = DTE(typ, emitter, recipient=recipient)
         return r
 
@@ -329,7 +314,7 @@ class DTE(RunningTotal, Exportable):
         """
         self.dt = datetime.datetime.now(datetime.timezone.utc)
         version = 4
-        if self.typ in [DTEType.FE, DTEType.FSEE]:
+        if self.typ in [DTEValue.DOC_FE, DTEValue.DOC_FSEE]:
             version = 2
         env = int(DTECat.ENV.value)
         doc = int(DTECat.DOC.value)
@@ -401,10 +386,9 @@ class DTE(RunningTotal, Exportable):
                 'numPagoElectronico': None,
             }
 
-        if self.typ in [DTEType.CCFE, DTEType.FSEE]:
+        if self.typ in [DTEValue.DOC_CCFE, DTEValue.DOC_FSEE]:
                 o['resumen']['ivaPerci'] = 0
-
-        if self.typ in [DTEType.FE]:
+        elif self.typ in [DTEValue.DOC_FE]:
                 o['resumen']['totalIva'] = z_tax[k].tax
 
         o['apendice'] = [

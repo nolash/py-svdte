@@ -9,24 +9,6 @@ logg = logging.getLogger('dte')
 
 _location_idx = None
 
-class DTEType(enum.Enum):
-    """!DTE asset type.
-
-    Corresponds to @ref svdte::dte::registry::DTECat "svdte.dte.DTECat.DOC".
-
-    The enumeration keys are mapped to values from `CAT-002` in *Catálogos Facturicación Electrónica*.
-
-    @todo Generate dynamically from the csv source file.
-
-    """
-    FE = 'Anonymous invoice'
-
-    CCFE = 'Fiscal invoice with VAT'
-    FSEE = 'Fiscal invoice without VAT'
-    CDE = 'Donation'
-    CDR = 'Withholding'
-
-
 script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, 'data')
 cache_path = os.path.join(data_path, 'cache')
@@ -109,6 +91,7 @@ i = 0
 vals = {}
 f = open(item_path, 'r')
 typs_r = {}
+vals_r = {}
 while True:
     i += 1
     v = f.readline()
@@ -120,11 +103,36 @@ while True:
     if n == 2:
         typs_r[v[1]] = v[2]
         logg.debug('typsr {}'.format(v[1]))
+    k = cat_from_key(v[2])
+    try:
+        k = k.name
+    except AttributeError as e:
+        continue
+    vals_r[k + '_' + v[1]] = v[2]
+    logg.debug('valsr {}'.format(v[2]))
 f.close()
 
 DTEValue = enum.Enum('DTEValue', vals)
+DTEValueReverse = enum.Enum('DTEValueReverse', vals_r)
 DTETypeReverse = enum.Enum('DTETypeReverse', typs_r)
 DTEValue.UNIT_DEFAULT = DTEValue.UNIT_OTHER
+
+
+class DTECtrl(enum.Enum):
+    """!Control identfiers for _Número de Control_.
+    
+    Corresponds to @ref svdte::dte::registry::DTECat "svdte.dte.DTECat.EST".
+
+    Concerns the first character of third character group in the _Número de Control_ (The `X` in `DTE-03-X000....`).
+
+    The enumeration keys are mapped to values from `CAT-009` in *Catálogos Facturicación Electrónica*.
+
+    @todo Generate dynamically from the csv source file.
+    """
+    EST01 = 'S'
+    EST02 = 'M'
+    EST04 = 'B'
+    EST07 = 'P'
 
 
 ## @class svdte.registry.DTEValue
@@ -154,3 +162,5 @@ def location_link(s):
             logg.debug('associate ' + v[0])
         f.close()
     return _location_idx[s]
+
+

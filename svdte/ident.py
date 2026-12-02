@@ -1,6 +1,10 @@
 import enum
 
 
+def ident_deserialize(o):
+    return None
+
+
 class IdentType(enum.Enum):
     """!Defines forms of identitication documents to associate with an entity.
 

@@ -3,6 +3,15 @@
 from svdte.registry import location_link, DTEValue
 
 
+def location_deserialize(o):
+    v = o.get('direccion')
+    addr = None
+    if v != None:
+        addr = v['complemento']
+    loc = Location(v.get('codPais'), addr)
+    return loc
+
+
 class Location:
     """!Represents an arbitrary geographical location.
 

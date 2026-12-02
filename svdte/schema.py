@@ -7,7 +7,7 @@ import logging
 
 from jsonschema import validate
 
-from svdte.registry import data_path, DTEType
+from svdte.registry import data_path, DTEValue
 
 logg = logging.getLogger('schema')
 
@@ -15,10 +15,10 @@ schema_validate = validate
 
 schema_path = os.path.join(data_path, 'schema')
 schemafiles = {
-    DTEType.CCFE: 'v4/fe-ccf-v4.json',
-    DTEType.FE: 'v2/fe-f-v2.json',
-    DTEType.FSEE: 'v2/fe-fse-v2.json',
-    DTEType.CDE: 'v2/fe-cd-v2.json',
+    DTEValue.DOC_CCFE: 'v4/fe-ccf-v4.json',
+    DTEValue.DOC_FE: 'v2/fe-f-v2.json',
+    DTEValue.DOC_FSEE: 'v2/fe-fse-v2.json',
+    DTEValue.DOC_CDE: 'v2/fe-cd-v2.json',
         }
 
 

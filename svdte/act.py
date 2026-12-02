@@ -5,6 +5,7 @@ import enum
 from svdte.registry import DTEValue
 
 
+
 class ActivityType(enum.IntEnum):
     """!Defines which of the three allowed activity types an activity is set for.
 
@@ -39,6 +40,11 @@ class Activity:
         self.desc = v[2]
 
 
+    @staticmethod
+    def deserialize(o):
+        return None
+
+
     def __str__(self):
         return self.desc
 
@@ -59,3 +65,6 @@ def activity_from_config(cfg):
         if v != None:
             r.append(Activity(v))
     return r
+
+
+activity_deserialize = Activity.deserialize

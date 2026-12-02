@@ -4,6 +4,7 @@ import logging
 from json import encoder
 
 from .schema import schema_for, schema_validate
+from .registry import DTETypeReverse, DTEValue
 
 logg = logging.getLogger('base')
 
@@ -71,10 +72,11 @@ class Exportable:
     @classmethod
     def imprt(clas, s):
         o = json.loads(s)
-        #self.schema_validate(o)
-        r = clas.deserialize(o)
-        r.schema_validate(o)
-        return r
+        v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
+        typ = getattr(DTEValue, v.value)
+        schema = schema_for(typ)
+        schema_validate(instance=o, schema=schema)
+        return clas.deserialize(o)
 
 
     def export_io(self, w):

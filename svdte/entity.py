@@ -4,11 +4,12 @@ import re
 import configparser
 import sys
 import logging
+import enum
 
-from svdte.registry import DTEValue
-from svdte.ident import ident_from_config
-from svdte.act import activity_from_config, ActivityType
-from svdte.loc import location_from_config
+from svdte.registry import DTEValue, DTECtrl
+from svdte.ident import ident_from_config, ident_deserialize
+from svdte.act import activity_from_config, ActivityType, activity_deserialize
+from svdte.loc import location_from_config, location_deserialize
 from svdte.config import load_config
 
 re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
@@ -16,6 +17,11 @@ re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
 re_labelchar = re.compile('[0-9][a-z][A-Z]')
 
 logg = logging.getLogger('entity')
+
+
+class Division(enum.Enum):
+
+    MAIN = 1
 
 
 def normalize_taxnumber(v):
@@ -90,6 +96,13 @@ def to_label(v):
     return v
 
 
+def entity_deserialize(o):
+    if o['nit'] != None:
+        TaxEntity.deserialize(o)
+    else:
+        InformalEntity.deserialize(o)
+        
+
 class Entity:
     """!Base class for all entities for use with DTE asset generation.
 
@@ -106,12 +119,12 @@ class Entity:
     @exception TypeError Invalid value for parameter
     @todo Allow optional use of :py:class:`svdte.loc.Location` to define a non-domiciled location.
     """
-    def __init__(self, name=None, email=None, phone=None, loc=None, ident=None, label=None):
+    def __init__(self, name=None, email=None, phone=None, location=None, ident=None, label=None):
         self.name = name
         self.email = email
         self.phone = phone
         self.ident = ident
-        self.loc = loc
+        self.loc = location
         self.err = []
         if label == None:
             label = to_label(name)
@@ -127,6 +140,15 @@ class Entity:
         o['correo'] = self.email
         o['telefono'] = self.phone
         return o
+
+
+    @staticmethod
+    def deserialize(o):
+        return Entity(
+                name=o['nombre'],
+                email=o['correo'],
+                phone=o['telefono'],
+                )
 
 
     def validate(self):
@@ -153,7 +175,7 @@ class Entity:
                 name=cfg.get('SELF_NAME'),
                 email=cfg.get('SELF_EMAIL'),
                 phone=cfg.get('SELF_PHONE'),
-                loc=loc,
+                location=loc,
                 )
         return o
 
@@ -190,17 +212,26 @@ class InformalEntity(Entity):
         o['descActividad'] = None
         return o
 
-    
+
+    @staticmethod
+    def deserialize(o):
+        loc = location_deserialize(o)
+        ident = ident_deserialize(o)
+        return InformalEntity(
+                name=o['nombre'],
+                email=o['correo'],
+                phone=o['telefono'],
+                location=loc,
+                ident=ident,
+                )
+
+
     def validate(self):
         """!@see \ref base::Exportable.validate
         """
         r = super(InformalEntity, self).validate()
         return r
 
-
-    @staticmethod
-    def deserialize(o):
-        pass
 
     @staticmethod
     def from_config_path(config_dir='./config'):
@@ -217,7 +248,7 @@ class InformalEntity(Entity):
                 name=cfg.get('SELF_NAME'),
                 email=cfg.get('SELF_EMAIL'),
                 phone=cfg.get('SELF_PHONE'),
-                loc=loc,
+                location=loc,
                 )
         return o
 
@@ -236,7 +267,7 @@ class TaxEntity(Entity):
         country = 'SV'
         if kwargs.get('country') != None:
             country = kwargs.get('country')
-        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), loc=kwargs.get('loc'), ident=kwargs.get('ident'), label=kwargs.get('label'))
+        super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), location=kwargs.get('location'), ident=kwargs.get('ident'), label=kwargs.get('label'))
         self.taxable = True
         v = kwargs['registry_number']
         self.nrc = normalize_registrynumber(v)
@@ -262,6 +293,23 @@ class TaxEntity(Entity):
         o['codActividad'] = act.code
         o['descActividad'] = act.desc
         return o
+
+
+    @staticmethod
+    def deserialize(o):
+        loc = location_deserialize(o)
+        ident = ident_deserialize(o)
+        act = activity_deserialize(o)
+        return TaxEntity(
+                name=o['nombre'],
+                email=o['correo'],
+                phone=o['telefono'],
+                tax_number=o['nit'],
+                registry_number=o['nrc'],
+                location=loc,
+                ident=ident,
+                activity=act,
+                )
 
 
     def add_activity(self, v):
@@ -322,6 +370,20 @@ class SelfEntity(TaxEntity):
 
     See \ref entity::TaxEntity for description of the paramteres.
     """
+
+    def __init__(self, **kwargs):
+        super(SelfEntity, self).__init__(**kwargs)
+        self.est = DTEValue.EST_HEAD
+        self.est_no = 1
+        self.pos = 1
+        self.ctrl = 1
+
+
+    def get_ctrl_suffix(self):
+        est = getattr(DTECtrl, 'EST' + self.est.value[1]).value
+        s = '{}{:03d}P{:03d}-{:015d}'.format(est, self.est_no, self.pos, self.ctrl)
+        return s
+
 
     def serialize(self):
         """!@see \ref base::Exportable.serialize
