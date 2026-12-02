@@ -1,14 +1,16 @@
 """!Administrative and geographical locations.
 """
-from svdte.registry import location_link, DTEValue
+from svdte.registry import location_link, DTEValue, DTEValueReverse, DTECat
 
 
 def location_deserialize(o):
+    loc = None
     v = o.get('direccion')
-    addr = None
     if v != None:
-        addr = v['complemento']
-    loc = Location(v.get('codPais'), addr)
+        if v['distrito'] != '00':
+            loc = DomesticLocation.deserialize(o)
+        else:
+            loc = Location.deserialize(o)
     return loc
 
 
@@ -32,6 +34,33 @@ class Location:
         return self.country
 
 
+    def serialize(self):
+        """!Create a dict object mapped to the *location* part of the json-schema of the DTE entity.
+
+        @return Serialized location as dict.
+        @note Called as part of \ref DTE.serialize "svdte.dte.DTE.serialize" and \ref base.Exportable.export "svdte.dte.DTE.export". For DTE serialization or JSON export it is not necessary to call this directly.
+        @see base::Exportable
+        """
+        addr = self.addr
+        if addr == None:
+            addr = "?"
+        return {
+                "departamento": '00',
+                "municipio": '00',
+                "distrito": '00',
+                "complemento": addr,
+                }
+
+    @staticmethod
+    def deserialize(o):
+        v = o.get('direccion')
+        country = v.get('codPais')
+        addr = None
+        if v != None:
+            addr = v['complemento']
+        return Location(country, address=addr)
+
+
 class DomesticLocation(Location):
     """!Represents a domiciled location.
 
@@ -50,6 +79,15 @@ class DomesticLocation(Location):
         self.mncp = getattr(DTEValue, v[0])
         #self.dept = department
         self.dept = getattr(DTEValue, v[1])
+
+
+    @staticmethod
+    def new_exact(district, municipality, department, address=None):
+        o = DomesticLocation(district, address=address)
+        o.dstr = district
+        o.mncp = municipality
+        o.dept = department
+        return o
 
 
     def get(self):
@@ -73,6 +111,26 @@ class DomesticLocation(Location):
                 "complemento": addr,
                 }
 
+    
+    @staticmethod
+    def deserialize(o):
+        v = o['direccion']
+        country = v.get('codPais')
+        addr = None
+        if o != None:
+            addr = v['complemento']
+        s = getattr(DTEValueReverse, DTECat.DISTRICT.name + '_' + v['distrito'])
+        district = getattr(DTEValue, s.value)
+
+        s = getattr(DTEValueReverse, DTECat.MUNICIPALITY.name + '_' + v['municipio'])
+        municipality = getattr(DTEValue, s.value)
+
+        s = getattr(DTEValueReverse, DTECat.DEP.name + '_' + v['departamento'])
+        department = getattr(DTEValue, s.value)
+
+        return DomesticLocation.new_exact(district, municipality, department, address=addr)
+
+    
     def __str__(self):
         return "{}, {}, {}".format(
                 self.dstr.value[2],

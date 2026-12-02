@@ -2,7 +2,7 @@
 """
 import enum
 
-from svdte.registry import DTEValue
+from svdte.registry import DTEValue, DTEValueReverse, DTECat
 
 
 
@@ -42,7 +42,9 @@ class Activity:
 
     @staticmethod
     def deserialize(o):
-        return None
+        k = getattr(DTEValueReverse, DTECat.ACT.name + '_' + o['codActividad'])
+        typ = getattr(DTEValue, k.value)
+        return Activity(typ)
 
 
     def __str__(self):

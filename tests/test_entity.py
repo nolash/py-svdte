@@ -1,7 +1,7 @@
 import unittest
 import logging
 
-from svdte.entity import TaxEntity, InformalEntity, entity_to_config
+from svdte.entity import TaxEntity, InformalEntity, entity_to_config, entity_deserialize
 from svdte.act import Activity
 from svdte.ident import Ident
 from svdte.registry import DTEValue
@@ -41,7 +41,27 @@ class TestEntity(unittest.TestCase):
             tax_number='123123123',
             registry_number='123123',
             )
-        s =entity_to_config(o)
+        s = entity_to_config(o)
+
+
+    def test_entity_serialize(self):
+        loc = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA, address='a la playa')
+        act = Activity(DTEValue.ACT_SERVICIOS_NCP)
+        o = TaxEntity(
+            name='Melvin Ferd',
+            email='melvinferd@hotmail.com',
+            phone='+351912345678',
+            location=loc,
+            ident=self.ident,
+            activity=act,
+            tax_number='123123123',
+            registry_number='123123',
+            )
+        v = o.serialize()
+        oo = entity_deserialize(v)
+        vv = oo.serialize()
+        self.maxDiff = None
+        self.assertDictEqual(v, vv)
 
 
 if __name__ == '__main__':

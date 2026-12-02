@@ -98,9 +98,9 @@ def to_label(v):
 
 def entity_deserialize(o):
     if o['nit'] != None:
-        TaxEntity.deserialize(o)
+        return TaxEntity.deserialize(o)
     else:
-        InformalEntity.deserialize(o)
+        return InformalEntity.deserialize(o)
         
 
 class Entity:
@@ -191,21 +191,16 @@ class InformalEntity(Entity):
         """
         o = super(InformalEntity, self).serialize()
         typ = None
-        num = "X"
-        if self.ident == None:
-            typ = DTEValue.IDENT_OTHER
-        else:
-            typ == self.ident.get_typ()
-            if typ == None:
-                typ = DTEValue.IDENT_OTHER
-            else:
-                num = self.ident.get_value()
+        num = none
+        if self.ident != None:
+            typ = self.ident.get_typ().value[1]
+            num = self.ident.get_value()
 
         loc = None
         if self.loc != None:
             loc = self.loc.serialize()
         o['direccion'] = loc
-        o['tipoDocumento'] = typ.value[1]
+        o['tipoDocumento'] = typ
         o['numDocumento'] = num
         o['nrc'] = None
         o['codActividad'] = None
@@ -290,8 +285,13 @@ class TaxEntity(Entity):
         o['direccion'] = self.loc.serialize()
 
         act = self.current_activity()
-        o['codActividad'] = act.code
-        o['descActividad'] = act.desc
+        code = None
+        desc = None
+        if act != None:
+            code = act.code
+            desc = act.desc
+        o['codActividad'] = code
+        o['descActividad'] = desc
         return o
 
 

@@ -1,10 +1,16 @@
 import enum
 
-from .registry import DTEValue
+from .registry import DTEValue, DTEValueReverse
 
 
 def ident_deserialize(o):
-    return None
+    k = o.get('tipoDocumento')
+    if k == None:
+        return None
+    s = getattr(DTEValueReverse, )
+    typ = getattr(DTEValue, s)
+    value = o['numDocumento']
+    return Ident(typ, value)
 
 
 class Ident:
