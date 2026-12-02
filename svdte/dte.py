@@ -7,7 +7,7 @@ import uuid
 from .base import Exportable
 from .tax import Tax 
 from .running import RunningTotal
-from .entity import TaxEntity, SelfEntity, InformalEntity, entity_deserialize
+from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
 from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse
 from . import version_string
 
@@ -66,9 +66,11 @@ class DTELine:
     @see \ref svdte::dte::dte::DTE.add_line "svdte.dte.DTE.add_line"
     @todo The "fiscal" VAT issue solution is a hack.
     """
-    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None):
+    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None):
         self.code = localcode
-        self.uu = uuid.uuid4()
+        if uu == None:
+            uu = uuid.uuid4()
+        self.uu = uu
         self.num = num
         if self.num != None:
             self.num = int(num)
@@ -185,10 +187,12 @@ class DTE(RunningTotal, Exportable):
     account_unit = 'USD'
     """str: The unit of account used for the DTE object"""
 
-    def __init__(self, typ, emitter, recipient=None):
+    def __init__(self, typ, emitter, recipient=None, uu=None):
         super(DTE, self).__init__()
         k = typ.value
-        self.uu = uuid.uuid4()
+        if uu == None:
+            uu = uuid.uuid4()
+        self.uu = uu
         self.typ = typ
         self.v = []
         for i in range(fieldcount):
@@ -296,9 +300,10 @@ class DTE(RunningTotal, Exportable):
         v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
         typ = getattr(DTEValue, v.value)
         logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
-        emitter = SelfEntity.deserialize(o['emisor'])
+        emitter = self_deserialize(o['emisor'])
         recipient = entity_deserialize(o['receptor'])
-        r = DTE(typ, emitter, recipient=recipient)
+        uu = uuid.UUID(o['identificacion']['codigoGeneracion'])
+        r = DTE(typ, emitter, recipient=recipient, uu=uu)
         return r
 
 

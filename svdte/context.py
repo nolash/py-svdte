@@ -1,7 +1,6 @@
 """!Session context 
 """
 from .entity import SelfEntity
-from .ident import Ident, IdentType
 from .loc import DomesticLocation
 from .config import load_config
 

@@ -6,9 +6,9 @@ import os
 from svdte.locale import tr as _
 from svdte.search import Search
 from svdte.dte import DTECat, DTEValue
-from svdte.ident import Ident, IdentType
+from svdte.ident import Ident
 from svdte.entity import TaxEntity, InformalEntity
-from svdte.entity import to_config as entity_to_config
+from svdte.entity import entity_to_config
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
 
@@ -97,11 +97,11 @@ def main():
             if len(v) > 1:
                 search_select(v, clas=Activity)
                 s = input(ps('Select'))
-                k = v[int(s)]  
-                r.append(Activity(k))
+                typ = v[int(s)]  
+                r.append(Activity(typ))
             elif len(v) == 1:
-                k = v[0]
-                r.append(Activity(k))
+                typ = v[0]
+                r.append(Activity(typ))
             else:
                 logg.warning('no match for {}'.format(s))
                 continue
@@ -134,7 +134,7 @@ def main():
         input_contactable(o)
         input_identifiable(o)
     else:
-        o['ident'] = Ident(IdentType.OTHER, _('unknown'))
+        o['ident'] = Ident(DTEValue.IDENT_OTHER, _('unknown'))
 
     r = None
     if o.get('act'):

@@ -5,19 +5,6 @@ def ident_deserialize(o):
     return None
 
 
-class IdentType(enum.Enum):
-    """!Defines forms of identitication documents to associate with an entity.
-
-    Corresponds to \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte:DTECat.IDENT".
-
-    The enumeration keys are mapped to values from `CAT-022` in *Catálogos Facturicación Electrónica*.
-    """
-    CITIZEN = 'IDENT_CITIZEN'
-    RESIDENT = 'IDENT_RESIDENT'
-    PASSPORT = 'IDENT_PASSPORT'
-    OTHER = 'IDENT_OTHER'
-
-
 class Ident:
     """!Instantiate an identification source to be used with an entity.
 
@@ -61,6 +48,6 @@ def ident_from_config(cfg):
     s = cfg.get('IDENT_TYP')
     if s == None:
         return None
-    ident_typ = getattr(IdentType, s.upper())
+    ident_typ = getattr(DTEValue, s)
     ident_uid = cfg.get('IDENT_UID')
     return Ident(ident_typ, ident_uid)

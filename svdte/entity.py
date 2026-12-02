@@ -53,7 +53,7 @@ def normalize_registrynumber(v):
     return r
 
 
-def to_config(entity, w=sys.stdout):
+def entity_to_config(entity, w=sys.stdout):
     cfg = configparser.ConfigParser()
     
     cfg['self'] = {}
@@ -64,7 +64,7 @@ def to_config(entity, w=sys.stdout):
         cfg['self']['phone'] = entity.phone
 
     cfg['ident'] = {}
-    cfg['ident']['typ'] = entity.ident.typ.value
+    cfg['ident']['typ'] = entity.ident.typ.name
     if entity.ident.value:
         cfg['ident']['uid'] =  entity.ident.value
     if entity.ident.desc:
@@ -417,3 +417,6 @@ class SelfEntity(TaxEntity):
             location=loc,
             activity=act,
             )
+
+
+self_deserialize = SelfEntity.deserialize

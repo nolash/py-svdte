@@ -1,5 +1,6 @@
 import unittest
 import logging
+import json
 logging.basicConfig(level=logging.DEBUG)
 
 from svdte.dte import DTE, DTELine
@@ -48,6 +49,7 @@ class TestValues(unittest.TestCase):
         r = o.export()
         oo = DTE.imprt(r)
         rr = o.export()
+        self.assertDictEqual(json.loads(r), json.loads(rr))
 
 
 if __name__ == '__main__':
