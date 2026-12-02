@@ -48,7 +48,6 @@ class TestValues(unittest.TestCase):
         r = o.export()
         oo = DTE.imprt(r)
         rr = o.export()
-        print(rr)
 
 
 if __name__ == '__main__':

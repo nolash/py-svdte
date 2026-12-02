@@ -430,7 +430,5 @@ class DTE(RunningTotal, Exportable):
 
 
     def __str__(self):
-        s = ''
-        for k in self.k:
-            s += "CAT-{:03d} {}: {}\n".format(k, fieldinfo[k], self.v[k])
+        s = "{} {}".format(self.typ.value[2], self.get_uu())
         return s

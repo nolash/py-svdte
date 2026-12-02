@@ -70,13 +70,32 @@ class Exportable:
 
 
     @classmethod
-    def imprt(clas, s):
-        o = json.loads(s)
+    def __process_import(clas, o):
         v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
         typ = getattr(DTEValue, v.value)
         schema = schema_for(typ)
         schema_validate(instance=o, schema=schema)
         return clas.deserialize(o)
+
+
+    @classmethod
+    def imprt(clas, s):
+        o = json.loads(s)
+        return clas.__process_import(o)
+        
+
+    @classmethod
+    def imprt_io(clas, w):
+        o = json.load(w)
+        return clas.__process_import(o)
+        
+
+    @classmethod
+    def imprt_file(clas, filename):
+        f = open(filename, 'r')
+        o = json.load(f)
+        f.close()
+        return clas.__process_import(o)
 
 
     def export_io(self, w):
