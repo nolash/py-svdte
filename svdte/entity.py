@@ -180,6 +180,10 @@ class Entity:
         return o
 
 
+    def get_name(self):
+        return self.name
+
+
 class InformalEntity(Entity):
     """!Represents a recipient, domiciled or non-domiciled, who is not registered with tax authority.
 
@@ -273,6 +277,22 @@ class TaxEntity(Entity):
         if not isinstance(self.act, list):
             self.act = [self.act]
         self.active = 0
+
+
+    def get_emitter(self):
+        return self.emit
+
+ 
+    def get_recipient(self):
+        return self.rcpt
+
+
+    def is_same(self, entity):
+        return self.nrc == entity.nrc
+
+
+    def get_registry_number(self):
+        return self.nrc
 
 
     def serialize(self):

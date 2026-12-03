@@ -92,6 +92,8 @@ class DTELine:
             self.typ = DTEValue.PROD_OTHER
         unitprice = round(self.cost, 2)
         self.total = round(unitprice * self.qty, 2)
+        self.dt = None
+
 
 
     def get_total(self):
@@ -187,7 +189,7 @@ class DTE(RunningTotal, Exportable):
     account_unit = 'USD'
     """str: The unit of account used for the DTE object"""
 
-    def __init__(self, typ, emitter, recipient=None, uu=None):
+    def __init__(self, typ, emitter, recipient=None, uu=None, dt=None):
         super(DTE, self).__init__()
         k = typ.value
         if uu == None:
@@ -204,12 +206,39 @@ class DTE(RunningTotal, Exportable):
 
         k = typ.name.replace(DTECat.DOC.name + '_', '')
         self.k = fields[k]
-        self.dt = None
+        self.dt = dt
         self.emit = emitter
         self.rcpt = recipient
         self.lines = []
         self.pay = []
         self.comment = None
+
+
+    def set_datetime(self, dt=None):
+        if dt == None:
+            if self.dt != None:
+                return False
+            dt = datetime.datetime.now(datetime.timezone.utc)
+        if self.dt != None:
+            raise AttributeError('date already set')
+        self.dt = dt
+        return True
+
+
+    def get_datetime(self):
+        return self.dt
+
+
+    def get_description(self):
+        return self.comment
+
+
+    def get_emitter(self):
+        return self.emit
+
+    
+    def get_recipient(self):
+        return self.rcpt
 
 
     def get_ctrl(self):
@@ -303,7 +332,8 @@ class DTE(RunningTotal, Exportable):
         emitter = self_deserialize(o['emisor'])
         recipient = entity_deserialize(o['receptor'])
         uu = uuid.UUID(o['identificacion']['codigoGeneracion'])
-        r = DTE(typ, emitter, recipient=recipient, uu=uu)
+        dt = datetime.datetime.fromisoformat('{}T{}'.format(o['fecEmi'], o['horEmi']))
+        r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
         return r
 
 
@@ -317,7 +347,6 @@ class DTE(RunningTotal, Exportable):
         @return The serialized DTE asset as dict.
         @todo Split up each section in discrete functions.
         """
-        self.dt = datetime.datetime.now(datetime.timezone.utc)
         version = 4
         if self.typ in [DTEValue.DOC_FE, DTEValue.DOC_FSEE]:
             version = 2
