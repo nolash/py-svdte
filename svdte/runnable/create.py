@@ -113,7 +113,7 @@ def main():
     if len(comment) > 0:
         o.set_comment(comment)
 
-    # sane defaults
+    # TODO: sane defaults, but needs to be set in config
     o.set(DTEValue.ENV_PROD)
     o.set(DTEValue.MODEL_PRIMARY)
     o.set(DTEValue.TRANSMIT_NORMAL)

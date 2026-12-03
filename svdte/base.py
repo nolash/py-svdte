@@ -56,7 +56,7 @@ class Exportable:
         @return Boolean, whether or not state of class is valid.
         """
 
-    def export(self):
+    def export(self, postprocess=None):
         """!Export DTE asset to JSON.
 
         Validates the serialization against its corresponding JSON schema.
@@ -65,6 +65,8 @@ class Exportable:
         """
         o = self.serialize()
         self.schema_validate(o)
+        if postprocess != None:
+            o = postprocess(o)
         s = json.dumps(o)
         return s
 
@@ -73,8 +75,21 @@ class Exportable:
     def __process_import(clas, o):
         v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
         typ = getattr(DTEValue, v.value)
+        sign = o.get('firmaElectronica')
+        seal = o.get('selloRecibido')
+        if sign:
+            del(o['firmaElectronica'])
+        if seal:
+            del(o['selloRecibido'])
+
         schema = schema_for(typ)
         schema_validate(instance=o, schema=schema)
+
+        if sign:
+            o['firmaElectronica'] = sign
+        if seal:
+            o['selloRecibido'] = seal
+
         return clas.deserialize(o)
 
 

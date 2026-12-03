@@ -8,7 +8,7 @@ from .base import Exportable
 from .tax import Tax 
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
-from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse
+from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse
 from . import version_string
 
 
@@ -45,6 +45,14 @@ class DTEPayment:
         return o
 
 
+    @staticmethod
+    def deserialize(o):
+        k = getattr(DTEValueReverse, DTECat.PAY.name + '_' + o['codigo'])
+        typ = getattr(DTEValue, k.value)
+        return DTEPayment(typ, float(o['montoPago']))
+
+
+
 class DTELine:
     """!A single invoice line item.
 
@@ -66,7 +74,7 @@ class DTELine:
     @see \ref svdte::dte::dte::DTE.add_line "svdte.dte.DTE.add_line"
     @todo The "fiscal" VAT issue solution is a hack.
     """
-    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None):
+    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
         self.code = localcode
         if uu == None:
             uu = uuid.uuid4()
@@ -93,6 +101,7 @@ class DTELine:
         unitprice = round(self.cost, 2)
         self.total = round(unitprice * self.qty, 2)
         self.dt = None
+        self.deduct = deduct
 
 
 
@@ -120,8 +129,8 @@ class DTELine:
 
         @param v sequence number
         """
-        if self.num != None:
-            raise AttributeError('sequence already set')
+        #if self.num != None:
+        #    raise AttributeError('sequence already set')
         self.num = int(v)
 
 
@@ -134,7 +143,27 @@ class DTELine:
 
         """
         unitprice = round(self.cost, 2)
+        unitprice_net = unitprice
+        # Death and taxes
+        net = self.total
         o = {
+                'tributos': [],
+                }
+        for v in self.taxes:
+            #self.taxes.append(v.typ.value[1])
+            #o['tributos'].append(v.serialize())
+            o['tributos'].append(v.typ.value[1])
+            if self.deduct:
+                tax = v.tax_from(self.total)
+            else:
+                tax = v.tax_on(self.total)
+            if v.typ == DTEValue.TAX_VAT and not self.fiscal:
+                o['ivaItem'] = tax
+            if self.deduct:
+                unitprice_net -= v.tax_for(unitprice)
+                net -= tax
+ 
+        o = o | {
             'numItem': self.num,
             'tipoItem': int(self.typ.value[1]),
             'descripcion': self.desc,
@@ -143,30 +172,65 @@ class DTELine:
             'codigo': self.code,
             'cantidad': self.qty,
             'uniMedida': int(self.unit.value[1]),
-            'precioUni': unitprice,
-            'ventaGravada': self.total,
+            'precioUni': unitprice_net,
+            'ventaGravada': net,
             'ventaExenta': 0,
             'montoDescu': 0,
             'ventaNoSuj': 0,
             'codTributo': None,
-            'tributos': [],
             'psv': 0,
             'noGravado': 0,
             }
 
-        # Death and taxes
-        for v in self.taxes:
-            #self.taxes.append(v.typ.value[1])
-            #o['tributos'].append(v.serialize())
-            o['tributos'].append(v.typ.value[1])
-            if v.typ == DTEValue.TAX_VAT and not self.fiscal:
-                o['ivaItem'] = v.tax_for(self.total)
-       
+      
         # tributos cannot be empty, has to be null if no taxes
         if len(o['tributos']) == 0:
             o['tributos'] = None
 
         return o
+
+
+    # TODO: incredibly, there is no tax detail in the jsons to correlate, so custom values would not work in deserialization.
+    # TODO: from the line itself, there is no way to determine whether it is a fiscal object or not
+    @staticmethod
+    def deserialize(o):
+    #def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
+        k = getattr(DTEValueReverse, DTECat.UNIT.name + '_' + str(o['uniMedida']))
+        unit = getattr(DTEValue, k.value)
+
+        service = False
+        goods = False
+        k = getattr(DTEValueReverse, DTECat.PROD.name + '_' + str(o['tipoItem']))
+        v = getattr(DTEValue, k.value)
+        if v == DTEValue.PROD_BOTH:
+            goods = True
+            service = True
+        elif v == DTEValue.PROD_SERVICE:
+            service = True
+        elif v == DTEValue.PROD_GOODS:
+            goods = True
+
+
+        r = DTELine(
+                o['precioUni'],
+                o['codigo'],
+                o['descripcion'],
+                quantity=o['cantidad'],
+                unit=unit,
+                goods=goods,
+                service=service,
+                num=o['numItem'],
+                deduct=False,
+                )
+        
+        for v in o['tributos']:
+            k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
+            s = getattr(DTEValue, k.value)
+            tax = Tax(s)
+            r.add_tax(tax)
+           
+        return r
+
 
 
 class DTE(RunningTotal, Exportable):
@@ -212,6 +276,16 @@ class DTE(RunningTotal, Exportable):
         self.lines = []
         self.pay = []
         self.comment = None
+        self.seal = None
+        self.sign = None
+
+
+    def set_sign(self, sign):
+        self.sign = sign
+
+
+    def set_seal(self, seal):
+        self.seal = seal
 
 
     def set_datetime(self, dt=None):
@@ -283,8 +357,7 @@ class DTE(RunningTotal, Exportable):
         """!Validate whether or not a value is valid for the type of DTE asset.
 
         Called by :meth:`set` 
-
-        @param v The \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" to check.
+@param v The \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" to check.
         @param replace If True, ignore already set value matching the \ref svdte::dte::registry::DTECat "svdte.dte.DTECat".
         @exception PermissionError Value for the category has already been set, and replace is `False`.
         @exception ValueError Value is not valid for the DTE type.
@@ -332,8 +405,24 @@ class DTE(RunningTotal, Exportable):
         emitter = self_deserialize(o['emisor'])
         recipient = entity_deserialize(o['receptor'])
         uu = uuid.UUID(o['identificacion']['codigoGeneracion'])
-        dt = datetime.datetime.fromisoformat('{}T{}'.format(o['fecEmi'], o['horEmi']))
+        dt = datetime.datetime.fromisoformat('{}T{}'.format(o['identificacion']['fecEmi'], o['identificacion']['horEmi']))
+
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
+
+        for v in o['cuerpoDocumento']:
+            ln = DTELine.deserialize(v)
+            r.add_line(ln)
+ 
+        for v in o['resumen']['pagos']:
+            pay = DTEPayment.deserialize(v)
+            r.add_payment(pay.typ, pay.value)
+
+        v = o.get('firmaElectronica')
+        if v != None:
+            r.set_sign(v)
+            v = o.get('selloRecibido')
+            if v != None:
+                r.set_seal(v)
         return r
 
 
@@ -347,6 +436,7 @@ class DTE(RunningTotal, Exportable):
         @return The serialized DTE asset as dict.
         @todo Split up each section in discrete functions.
         """
+        self.set_datetime()
         version = 4
         if self.typ in [DTEValue.DOC_FE, DTEValue.DOC_FSEE]:
             version = 2
@@ -432,8 +522,27 @@ class DTE(RunningTotal, Exportable):
                     'valor': 'py-svdte {} (http://defalsify.org/git/py-svdte)'.format(version_string()),
                 },
         ]
-
+#
+#        if self.sign != None:
+#            o['firmaElectronica'] = self.sign
+#            if self.seal != None:
+#                o['selloRecibido'] = self.seal
+#
         return o
+
+
+    def __apply_sign_and_seal(self, o):
+        r = {}
+        if self.sign != None:
+            r['firmaElectronica'] = self.sign
+        if self.seal != None:
+            r['selloRecibido'] = self.seal
+        return o | r
+
+
+    # Incredibly, the seal and signature is not part of the DTE schemas, so we have to OMIT them to validate. Jajaja.
+    def export_finalized(self):
+        return self.export(postprocess=self.__apply_sign_and_seal)
 
 
     def add_line(self, ln):
@@ -445,7 +554,7 @@ class DTE(RunningTotal, Exportable):
         """
         i = len(self.lines) + 1
         ln.set_sequence(i)
-        self.apply(ln.get_total(), taxes=ln.get_taxes())
+        self.apply(ln.get_total(), taxes=ln.get_taxes(), deduct=False)
         self.lines.append(ln)
         logg.info('applied seq {} to line {}'.format(i, ln))
 
@@ -466,3 +575,29 @@ class DTE(RunningTotal, Exportable):
     def __str__(self):
         s = "{} {}".format(self.typ.value[2], self.get_uu())
         return s
+
+
+class DTESeal:
+
+    def __init__(self, uu, seal):
+        self.uu = uu
+        self.seal = seal
+
+
+    @staticmethod
+    def deserialize(o):
+        uu = o['codigoGeneracion']
+        seal = o['selloRecibido']
+        return DTESeal(uu, seal)
+
+
+    @staticmethod
+    def imprt(path):
+        f = open(path, 'r')
+        o = json.load(f)
+        f.close()
+        return DTESeal.deserialize(o)
+
+
+    def apply(self, dte):
+        dte.set_seal(self.seal)

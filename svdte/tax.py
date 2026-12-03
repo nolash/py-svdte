@@ -18,16 +18,18 @@ class Tax:
     """
     def __init__(self, typ, customval=0):
         self.typ = typ
-        self.pct = 0
+        pct = 0
         if typ == DTEValue.TAX_VAT:
-            self.pct = 13
+            pct = 13
         elif typ == DTEValue.TAX_TOURIST_ACCOM:
-            self.pct = 5
+            pct = 5
         else:
             if customval < 0 or customval > 100:
                 raise ValueError('invalid tax value invalid: {}'.format(customval))
             self.pct = customval
         self.z = 0.0
+        self.pct = pct / 100
+        self.div = 1.0 + self.pct
 
 
     def get_total(self):
@@ -38,23 +40,44 @@ class Tax:
         return self.z
 
 
-    def tax_for(self, v):
+    def tax_from(self, v):
         """!Get tax for given value
 
         @return Tax split value as float
         """
-        taxdelta = v * (self.pct / 100)
+        taxdelta = v - (v / self.div)
+        return round(float(taxdelta), 2)
+
+
+    def tax_on(self, v):
+        taxdelta = v * self.pct
         return round(float(taxdelta), 2)
 
     
     def seize_from(self, v):
         """!Apply a value to the running total and tax calculation.
 
+        Deducts the tax from the value.
+
         @param v Float value to apply.
         @return The net value aswell as the tax split of the value given, respectively as `tuple(float, float)`
         """
         gross = round(float(v), 2)
-        tax = self.tax_for(gross)
+        tax = self.tax_from(gross)
+        self.z += tax
+        return tax
+
+
+    def pile_on(self, v):
+        """!Apply a value to the running total and tax calculation.
+
+        Adds the tax to the value.
+
+        @param v Float value to apply.
+        @return The net value aswell as the tax split of the value given, respectively as `tuple(float, float)`
+        """
+        net = round(float(v), 2)
+        tax = self.tax_on(net)
         self.z += tax
         return tax
 

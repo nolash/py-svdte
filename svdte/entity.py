@@ -414,6 +414,23 @@ class SelfEntity(TaxEntity):
 
 
     @staticmethod
+    def deserialize(o):
+        loc = location_deserialize(o)
+        ident = ident_deserialize(o)
+        act = activity_deserialize(o)
+        return SelfEntity(
+                name=o['nombre'],
+                email=o['correo'],
+                phone=o['telefono'],
+                tax_number=o['nit'],
+                registry_number=o['nrc'],
+                location=loc,
+                ident=ident,
+                activity=act,
+                )
+
+
+    @staticmethod
     def from_config_path(config_dir): 
         """!Create the entity from a configuration file.
 
