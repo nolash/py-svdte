@@ -431,14 +431,13 @@ class SelfEntity(TaxEntity):
 
 
     @staticmethod
-    def from_config_path(config_dir): 
-        """!Create the entity from a configuration file.
+    def from_config(cfg):
+        """!Create the entity from a configuration object.
 
-        @param config_dir: Directory to load configuration from.
+        @param cfg Configuration object
         @return \ref entity::SelfEntity
         @see \ref config::Cfg
         """
-        cfg = load_config(config_dir, env_prefix='SVDTE')
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
         loc = location_from_config(cfg)
@@ -454,5 +453,17 @@ class SelfEntity(TaxEntity):
             activity=act,
             )
 
+
+    @staticmethod
+    def from_config_path(config_dir): 
+        """!Create the entity from a configuration file.
+
+        @param config_dir: Directory to load configuration from.
+        @return \ref entity::SelfEntity
+        @see \ref config::Cfg
+        """
+        cfg = load_config(config_dir, env_prefix='SVDTE')
+        return SelfEntity.from_config(cfg)
+        
 
 self_deserialize = SelfEntity.deserialize

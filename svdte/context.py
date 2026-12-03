@@ -11,9 +11,18 @@ class Context:
     @param entity The \ref entity::SelfEntity "svdte.entity.SelfEntity" to use as *emitter* in the context.
     @todo Only encapsulates emitter entitiy for now. 
     """
-    def __init__(self, entity):
+    def __init__(self, entity, cfg=None):
         self.o = entity
         self.rcpt = None
+        self.cfg = cfg
+
+
+    def nit(self):
+        return self.o.nit
+
+
+    def get_cfg(self, k):
+        return self.cfg.get(k)
 
 
     def from_config_path(config_dir='.config'):
@@ -22,8 +31,9 @@ class Context:
         @param config_dir COnfiguration dir to read from.
         @return Context
         """
-        o = SelfEntity.from_config_path(config_dir)
-        ctx = Context(o)
+        cfg = load_config(config_dir, env_prefix='SVDTE')
+        o = SelfEntity.from_config(cfg)
+        ctx = Context(o, cfg=cfg)
         return ctx
 
 

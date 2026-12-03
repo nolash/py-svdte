@@ -5,7 +5,7 @@ import csv
 
 from pycountry import countries
 
-logg = logging.getLogger('dte')
+logg = logging.getLogger('registry')
 
 _location_idx = None
 
@@ -109,7 +109,7 @@ while True:
     except AttributeError as e:
         continue
     vals_r[k + '_' + v[1]] = v[2]
-    logg.debug('valsr {}'.format(v[2]))
+    logg.info('valsr {}'.format(v[2]))
 f.close()
 
 DTEValue = enum.Enum('DTEValue', vals)

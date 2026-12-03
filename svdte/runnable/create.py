@@ -4,7 +4,8 @@ import logging
 
 from svdte.context import Context
 from svdte.entity import InformalEntity, TaxEntity
-from svdte.dte import DTE, DTEValue, DTELine
+from svdte.dte import DTE, DTELine
+from svdte.registry import DTEValueReverse, DTECat, DTEValue
 from svdte.act import ActivityType
 from svdte.tax import Tax
 
@@ -47,9 +48,11 @@ def main():
         else:
             typ = getattr(DTEValue, 'DOC_CCFE') 
     else:
-        typ = getattr(DTEValue, typ_translate[DTECat.DOC.name + '_' + args.t.upper()])
+        #typ = getattr(DTEValue, typ_translate[])
+        typ = getattr(DTEValue, 'DOC_FE')
     if args.u and typ in [DTEValue.DOC_CCFE]:
         raise ValueError('Unregistered entity with DTE saset only for registered.')
+    doctyp = typ
 
     bob = None
     if args.r:
@@ -74,7 +77,7 @@ def main():
         amount = float(s)
         logg.info('amount {}'.format(amount))
         description = input('line {} description: '.format(i))
-        ln = DTELine(amount, '0', description, service=True)
+        ln = DTELine(amount, '0', description, service=True, typ=doctyp)
         for tax in taxes:
             ln.add_tax(tax)
         o.add_line(ln)

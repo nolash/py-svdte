@@ -1,0 +1,47 @@
+import logging
+import argparse
+import sys
+import os
+
+from svdte.sign import SVFEApiSigner
+from svdte.dte import DTE
+from svdte.registry import DTEValue
+from svdte.context import Context
+
+logging.basicConfig(level=logging.WARNING)
+logg = logging.getLogger()
+
+
+def main():
+    argp = argparse.ArgumentParser('DTE signature and submission')
+    argp.add_argument('-c', type=str, default='.config', help='Configuation directory')
+    argp.add_argument('-d', type=str, help='Directory to write signed or sealed JSON to')
+    argp.add_argument('-v', action='count', default=0, help='Verbosity')
+    argp.add_argument('--host', type=str, default='127.0.0.1', help='Signer host')
+    argp.add_argument('--port', type=int, default=8080, help='Signer port')
+    argp.add_argument('--ssl', action='store_true', help='Use SSL for signing')
+    argp.add_argument('json_file', type=str, help='JSON file to submit')
+    args = argp.parse_args()
+
+    if args.v == 1:
+        logg.setLevel(logging.INFO)
+    elif args.v > 1:
+        logg.setLevel(logging.DEBUG)
+
+    ctx = Context.from_config_path(args.c)
+
+    v = DTE.imprt_file(args.json_file)
+    v.set(DTEValue.ENV_PROD)
+    v.set(DTEValue.MODEL_PRIMARY)
+    v.set(DTEValue.TRANSMIT_NORMAL)
+    v.set(DTEValue.COND_SETTLED)
+
+    o = SVFEApiSigner(ctx, args.host, args.port, ssl=args.ssl)
+    pw = ctx.get_cfg('SIGN_PASSPHRASE')
+    if pw == None:
+        pw = input('passphrase: ')
+    o.sign(v, pw)
+
+
+if __name__ == '__main__':
+    main()

@@ -74,7 +74,7 @@ class DTELine:
     @see \ref svdte::dte::dte::DTE.add_line "svdte.dte.DTE.add_line"
     @todo The "fiscal" VAT issue solution is a hack.
     """
-    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
+    def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, num=None, uu=None, deduct=True, typ=None):
         self.code = localcode
         if uu == None:
             uu = uuid.uuid4()
@@ -86,7 +86,6 @@ class DTELine:
         self.unit = unit
         self.qty = float(quantity)
         self.cost = float(unitprice)
-        self.fiscal = fiscal
         self.taxes = []
         self.typ = None
         if goods:
@@ -102,6 +101,9 @@ class DTELine:
         self.total = round(unitprice * self.qty, 2)
         self.dt = None
         self.deduct = deduct
+        self.fiscal = True
+        if typ in [DTEValue.DOC_FE]:
+            self.fiscal = False
 
 
 
@@ -157,10 +159,11 @@ class DTELine:
                 tax = v.tax_from(self.total)
             else:
                 tax = v.tax_on(self.total)
+            logg.debug('vatyp {} fiscal {}'.format(v.typ, self.fiscal))
             if v.typ == DTEValue.TAX_VAT and not self.fiscal:
-                o['ivaItem'] = tax
+                o['ivaItem'] = round(tax, 2)
             if self.deduct:
-                unitprice_net -= v.tax_for(unitprice)
+                unitprice_net -= v.tax_from(unitprice)
                 net -= tax
  
         o = o | {
@@ -482,9 +485,11 @@ class DTE(RunningTotal, Exportable):
         for v in self.pay:
             payments.append(v.serialize())
 
+        z_tax = {}
         tributos = []
         for k in self.taxes.keys():
             tributos.append(k.serialize())
+            z_tax[k] = k.get_total()
 
         o['resumen'] = {
                 'totalGravada': self.get_net(),
@@ -513,7 +518,7 @@ class DTE(RunningTotal, Exportable):
         if self.typ in [DTEValue.DOC_CCFE, DTEValue.DOC_FSEE]:
                 o['resumen']['ivaPerci'] = 0
         elif self.typ in [DTEValue.DOC_FE]:
-                o['resumen']['totalIva'] = z_tax[k].tax
+                o['resumen']['totalIva'] = z_tax[k]
 
         o['apendice'] = [
                 {
@@ -522,12 +527,7 @@ class DTE(RunningTotal, Exportable):
                     'valor': 'py-svdte {} (http://defalsify.org/git/py-svdte)'.format(version_string()),
                 },
         ]
-#
-#        if self.sign != None:
-#            o['firmaElectronica'] = self.sign
-#            if self.seal != None:
-#                o['selloRecibido'] = self.seal
-#
+
         return o
 
 
