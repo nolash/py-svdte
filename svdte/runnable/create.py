@@ -21,6 +21,7 @@ def main():
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
     argp.add_argument('-d', type=str, help='directory to write json result to')
     argp.add_argument('-x', action="append", type=str, default=[], help='add tax type')
+    argp.add_argument('--ask-units', dest='ask_units', action='store_true', help='Enable unit count selection')
     argp.add_argument('--sec', '--secondary', dest='sec', action="store_true", help='Book as secondary activity')
     argp.add_argument('--ter', '--tertiary', dest='ter', action="store_true", help='Book as tertiary activity')
     argp.add_argument('-t', type=str, choices=['ccfe', 'fsee', 'fe'],  help='Type of invoice to generate')
@@ -77,7 +78,10 @@ def main():
         amount = float(s)
         logg.info('amount {}'.format(amount))
         description = input('line {} description: '.format(i))
-        ln = DTELine(amount, '0', description, service=True, typ=doctyp)
+        units = 1.0
+        if args.ask_units:
+            units = input('line {} units: '.format(i))
+        ln = DTELine(amount, '0', description, service=True, typ=doctyp, quantity=units)
         for tax in taxes:
             ln.add_tax(tax)
         o.add_line(ln)
