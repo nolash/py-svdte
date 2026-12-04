@@ -1,5 +1,7 @@
 """!Session context 
 """
+import os
+
 from .entity import SelfEntity
 from .loc import DomesticLocation
 from .config import load_config
@@ -15,10 +17,18 @@ class Context:
         self.o = entity
         self.rcpt = None
         self.cfg = cfg
+        self.rundir = cfg.get('SYS_RUNDIR')
+        if self.rundir == None or len(self.rundir) == 0:
+            self.rundir = os.path.join('/run/user/', str(os.getuid()), 'py-svdte')
+        os.makedirs(self.rundir, exist_ok=True)
 
 
     def nit(self):
         return self.o.nit
+
+
+    def get_rundir(self):
+        return self.rundir
 
 
     def get_cfg(self, k):

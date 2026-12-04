@@ -4,6 +4,7 @@ import sys
 import os
 
 from svdte.sign import SVFEApiSigner
+from svdte.submit import Submitter
 from svdte.dte import DTE
 from svdte.registry import DTEValue
 from svdte.context import Context
@@ -20,6 +21,7 @@ def main():
     argp.add_argument('--host', type=str, default='127.0.0.1', help='Signer host')
     argp.add_argument('--port', type=int, default=8080, help='Signer port')
     argp.add_argument('--ssl', action='store_true', help='Use SSL for signing')
+    argp.add_argument('--submit', action='store_true', help='Submit signed JSON to official registration')
     argp.add_argument('json_file', type=str, help='JSON file to submit')
     args = argp.parse_args()
 
@@ -40,7 +42,10 @@ def main():
     pw = ctx.get_cfg('SIGN_PASSPHRASE')
     if pw == None:
         pw = input('passphrase: ')
-    o.sign(v, pw)
+    signature = o.sign(v, pw)
+
+    o = Submitter(ctx)
+    o.get(v.uu, v.typ.value[1])
 
 
 if __name__ == '__main__':

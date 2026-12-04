@@ -29,13 +29,11 @@ class SVFEApiSigner:
                 'dteJson': dte.serialize(),
                 }
         s = json.dumps(o)
-        logg.debug('sending {}'.format(s))
         url = urllib.parse.urlunsplit((self.scheme, self.netloc, self.path, None, None,))
-        logg.debug(url)
         ua = urllib.request.Request(url, data=s.encode('utf-8'), method='POST')
         ua.add_header('Content-Type', 'application/json')
         ua.add_header('User-Agent', 'py-svdte v' + version_string())
         r = urllib.request.urlopen(ua)
         if r.status != 200:
             return False
-        print(r.read())
+        return r.read()

@@ -279,12 +279,8 @@ class TaxEntity(Entity):
         self.active = 0
 
 
-    def get_emitter(self):
-        return self.emit
-
- 
-    def get_recipient(self):
-        return self.rcpt
+    def get_nit(self):
+        return self.nit
 
 
     def is_same(self, entity):
