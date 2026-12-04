@@ -12,7 +12,7 @@ logg = logging.getLogger('submitter')
 class Submitter:
 
     auth_path = 'seguridad/auth'
-    submit_path = 'recepciondte'
+    submit_path = 'fesv/recepciondte'
     query_path = 'fesv/recepcion/consultadte'
 
     def __init__(self, ctx):
@@ -100,6 +100,32 @@ class Submitter:
         r = self.__req_json_with_token(url, s, token)
         if r == None:
             token = self.auth(pw=pw)
+            r = self.__req_json_with_token(url, s, token)
+        if r == None:
+            return None
+        logg.info('received: ' + str(r))
+        return r['selloRecibido']
+
+
+    # the submission wants private key passphrase to accept a signed artifact. That is retarded. The public key they have on file should do nicely.
+    def put_signed(self, jwt, pw_pk=None, pw_submit=None):
+        if pw_pk == None:
+            pw_pk = self.ctx.get_cfg('SIGN_PASSPHRASE')
+        if pw_submit == None:
+            pw_submit = self.ctx.get_cfg('SUBMIT_PASSPHRASE')
+        token = self.__check_token(self.host)
+        if token == None:
+            token = self.auth(pw=pw)
+        url = urllib.parse.urlunparse(('https', self.host, self.submit_path, None, None, None,))
+        s = {
+                'active': 'True',
+                'nit': self.ctx.nit(),
+                'passwordPri': pw_pk,
+                'dteJson': jwt,
+                }
+        r = self.__req_json_with_token(url, s, token)
+        if r == None:
+            token = self.auth(pw=pw_submit)
             r = self.__req_json_with_token(url, s, token)
         if r == None:
             return None

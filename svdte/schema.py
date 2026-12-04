@@ -5,13 +5,11 @@ import json
 import os
 import logging
 
-from jsonschema import validate
+import fastjsonschema
 
 from svdte.registry import data_path, DTEValue
 
 logg = logging.getLogger('schema')
-
-schema_validate = validate
 
 schema_path = os.path.join(data_path, 'schema')
 schemafiles = {
@@ -20,6 +18,17 @@ schemafiles = {
     DTEValue.DOC_FSEE: 'v2/fe-fse-v2.json',
     DTEValue.DOC_CDE: 'v2/fe-cd-v2.json',
         }
+
+
+def schema_validate(instance, schema):
+    o = fastjsonschema.compile(schema)
+    try:
+        return o(instance)
+    except fastjsonschema.exceptions.JsonSchemaValueException as e:
+        logg.error('schema fail: {}'.format(e))
+        logg.error('instance: {}'.format(instance))
+    raise ValueError('invalid JSON')
+
 
 
 def schema_for(typ):

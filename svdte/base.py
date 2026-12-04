@@ -2,6 +2,7 @@ import os
 import json
 import logging
 from json import encoder
+from decimal import Decimal
 
 from .schema import schema_for, schema_validate
 from .registry import DTETypeReverse, DTEValue
@@ -153,5 +154,6 @@ class Exportable:
         """
         typ = self.get_type()
         schema = schema_for(typ)
-        schema_validate(instance=o, schema=schema)
+        #schema_validate(instance=o, schema=schema)
+        schema_validate(o, schema)
         return o

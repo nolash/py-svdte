@@ -1,5 +1,4 @@
 pycountry~=26.2.16
-jsonschema~=4.26.0
 confini~=0.6.6
 fm-index~=4.0.0
 whoosh~=2.7.4

@@ -39,14 +39,16 @@ def main():
     v.set(DTEValue.COND_SETTLED)
 
     o = SVFEApiSigner(ctx, args.host, args.port, ssl=args.ssl)
-    pw = ctx.get_cfg('SIGN_PASSPHRASE')
+    pw_pk = ctx.get_cfg('SIGN_PASSPHRASE')
+    if pw_pk == None:
+        pw_pk = input('signature passphrase: ')
+    pw = ctx.get_cfg('SUBMIT_PASSPHRASE')
     if pw == None:
-        pw = input('passphrase: ')
-    signature = o.sign(v, pw)
+        pw = input('submission passphrase: ')
+    signature = o.sign(v, pw_pk)
 
     o = Submitter(ctx)
-    o.get(v.uu, v.typ.value[1])
-
+    r = o.put_signed(signature, pw_pk, pw=pw)
 
 if __name__ == '__main__':
     main()

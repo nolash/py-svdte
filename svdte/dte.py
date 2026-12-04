@@ -159,7 +159,7 @@ class DTELine:
                 tax = v.tax_from(self.total)
             else:
                 tax = v.tax_on(self.total)
-            logg.debug('vatyp {} fiscal {}'.format(v.typ, self.fiscal))
+            logg.debug('vatyp {} fiscal {} deduct {}'.format(v.typ, self.fiscal, self.deduct))
             if v.typ == DTEValue.TAX_VAT and not self.fiscal:
                 o['ivaItem'] = round(tax, 2)
             if self.deduct:
@@ -175,14 +175,14 @@ class DTELine:
             'codigo': self.code,
             'cantidad': self.qty,
             'uniMedida': int(self.unit.value[1]),
-            'precioUni': unitprice_net,
-            'ventaGravada': net,
-            'ventaExenta': 0,
-            'montoDescu': 0,
-            'ventaNoSuj': 0,
+            'precioUni': round(unitprice_net, 2),
+            'ventaGravada': round(net, 2),
+            'ventaExenta': 0.0,
+            'montoDescu': 0.0,
+            'ventaNoSuj': 0.0,
             'codTributo': None,
             'psv': 0,
-            'noGravado': 0,
+            'noGravado': 0.0,
             }
 
       
@@ -535,8 +535,8 @@ class DTE(RunningTotal, Exportable):
         r = {}
         if self.sign != None:
             r['firmaElectronica'] = self.sign
-        if self.seal != None:
-            r['selloRecibido'] = self.seal
+            if self.seal != None:
+                r['selloRecibido'] = self.seal
         return o | r
 
 
@@ -554,7 +554,7 @@ class DTE(RunningTotal, Exportable):
         """
         i = len(self.lines) + 1
         ln.set_sequence(i)
-        self.apply(ln.get_total(), taxes=ln.get_taxes(), deduct=False)
+        self.apply(ln.get_total(), taxes=ln.get_taxes(), deduct=ln.deduct)
         self.lines.append(ln)
         logg.info('applied seq {} to line {}'.format(i, ln))
 

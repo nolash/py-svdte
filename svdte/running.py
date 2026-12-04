@@ -30,7 +30,7 @@ class RunningTotal:
 
         @return Total as float
         """
-        return self.gross
+        return round(self.gross, 2)
 
 
     def get_net(self):
@@ -38,7 +38,7 @@ class RunningTotal:
 
         @return Total as float
         """
-        return self.net
+        return round(self.net, 2)
 
 
     def get_tax(self):
@@ -83,18 +83,3 @@ class RunningTotal:
             self.gross += gross
         return (net, z_tax,)
 
-
-    def get_gross(self):
-        """!Get gross running total.
-
-        @return Total as float
-        """
-        return self.gross
-
-
-    def get_net(self):
-        """!Get net running total.
-
-        @return Total as float
-        """
-        return self.net
