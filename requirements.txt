@@ -4,3 +4,4 @@ fm-index~=4.0.0
 whoosh~=2.7.4
 lmdb~=3.0.0
 usawa~=0.3.2
+num2words~=0.5.4

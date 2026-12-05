@@ -4,6 +4,8 @@ import enum
 import datetime
 import uuid
 
+import num2words
+
 from .base import Exportable
 from .tax import Tax
 from .running import RunningTotal
@@ -528,7 +530,7 @@ class DTE(RunningTotal, Exportable):
                 'montoTotalOperacion': self.get_gross(),
                 'totalNoGravado': 0,
                 'totalPagar': self.get_gross(),
-                'totalLetras': None,
+                'totalLetras': num2words.num2words(self.get_gross(), lang='es', to='currency', currency=self.account_unit).upper(),
                 'saldoFavor': 0,
                 'condicionOperacion': int(self.v[int(DTECat.COND.value)]),
                 'tributos': tributos,
