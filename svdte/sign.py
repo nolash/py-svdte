@@ -17,6 +17,12 @@ class SVFEApiSigner:
         if ssl:
             self.scheme += 's'
         self.path = path
+        handler = None
+        if ssl:
+            handler = urllib.request.HTTPSHandler(debuglevel=1)
+        else:
+            handler = urllib.request.HTTPHandler(debuglevel=1)
+        self.opener = urllib.request.build_opener(handler)
 
 
     def sign(self, dte, pw):
@@ -33,7 +39,10 @@ class SVFEApiSigner:
         ua = urllib.request.Request(url, data=s.encode('utf-8'), method='POST')
         ua.add_header('Content-Type', 'application/json')
         ua.add_header('User-Agent', 'py-svdte v' + version_string())
-        r = urllib.request.urlopen(ua)
-        if r.status != 200:
+        rs = self.opener.open(ua)
+        if rs.status != 200:
             return False
-        return r.read()
+        r = json.load(rs)
+        if r['status'] != 'OK':
+            return False
+        return r['body']

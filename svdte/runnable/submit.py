@@ -22,6 +22,7 @@ def main():
     argp.add_argument('--port', type=int, default=8080, help='Signer port')
     argp.add_argument('--ssl', action='store_true', help='Use SSL for signing')
     argp.add_argument('--submit', action='store_true', help='Submit signed JSON to official registration')
+    argp.add_argument('--submit-id', dest='submit_id', type=int, default=0, help='Submission id')
     argp.add_argument('json_file', type=str, help='JSON file to submit')
     args = argp.parse_args()
 
@@ -32,11 +33,11 @@ def main():
 
     ctx = Context.from_config_path(args.c)
 
-    v = DTE.imprt_file(args.json_file)
-    v.set(DTEValue.ENV_PROD)
-    v.set(DTEValue.MODEL_PRIMARY)
-    v.set(DTEValue.TRANSMIT_NORMAL)
-    v.set(DTEValue.COND_SETTLED)
+    dte = DTE.imprt_file(args.json_file)
+    dte.set(DTEValue.ENV_PROD)
+    dte.set(DTEValue.MODEL_PRIMARY)
+    dte.set(DTEValue.TRANSMIT_NORMAL)
+    dte.set(DTEValue.COND_SETTLED)
 
     o = SVFEApiSigner(ctx, args.host, args.port, ssl=args.ssl)
     pw_pk = ctx.get_cfg('SIGN_PASSPHRASE')
@@ -45,10 +46,15 @@ def main():
     pw = ctx.get_cfg('SUBMIT_PASSPHRASE')
     if pw == None:
         pw = input('submission passphrase: ')
-    signature = o.sign(v, pw_pk)
+    signature = o.sign(dte, pw_pk)
 
-    o = Submitter(ctx)
-    r = o.put_signed(signature, pw_pk, pw=pw)
+    if args.submit:
+        o = Submitter(ctx, env=DTEValue.ENV_PROD)
+        r = o.put_signed(dte, signature, pw_pk, pw_submit=pw, submit_id=args.submit_id)
+    else:
+        r = signature
+
+    print (r)
 
 if __name__ == '__main__':
     main()

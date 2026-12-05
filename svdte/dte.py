@@ -5,14 +5,12 @@ import datetime
 import uuid
 
 from .base import Exportable
-from .tax import Tax 
+from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
-from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse
+from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
 from . import version_string
 
-
-   
 
 class DTEPayment:
     """!A payment object to include in a DTE asset.
@@ -146,31 +144,35 @@ class DTELine:
         """
         unitprice = round(self.cost, 2)
         unitprice_net = unitprice
+        unitprice_gross = unitprice
         # Death and taxes
         net = self.total
         o = {
                 'tributos': [],
                 }
+        fiscal = is_fiscal(self.typ)
         for v in self.taxes:
             #self.taxes.append(v.typ.value[1])
             #o['tributos'].append(v.serialize())
-            o['tributos'].append(v.typ.value[1])
+            if fiscal:
+                o['tributos'].append(v.typ.value[1])
             if self.deduct:
                 tax = v.tax_from(self.total)
             else:
                 tax = v.tax_on(self.total)
             logg.debug('vatyp {} fiscal {} deduct {}'.format(v.typ, self.fiscal, self.deduct))
             if v.typ == DTEValue.TAX_VAT and not self.fiscal:
-                o['ivaItem'] = round(tax, 2)
-            if self.deduct:
-                unitprice_net -= v.tax_from(unitprice)
-                net -= tax
- 
+                o['ivaItem'] = tax
+            if fiscal:
+                if self.deduct:
+                    unitprice_net -= v.tax_from(unitprice)
+                    net -= tax
+                unitprice_gross += tax
+
         o = o | {
             'numItem': self.num,
             'tipoItem': int(self.typ.value[1]),
             'descripcion': self.desc,
-            #'numeroDocumento': str(self.uu),
             'numeroDocumento': None,
             'codigo': self.code,
             'cantidad': self.qty,
@@ -196,7 +198,7 @@ class DTELine:
     # TODO: incredibly, there is no tax detail in the jsons to correlate, so custom values would not work in deserialization.
     # TODO: from the line itself, there is no way to determine whether it is a fiscal object or not
     @staticmethod
-    def deserialize(o):
+    def deserialize(o, typ=None):
     #def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
         k = getattr(DTEValueReverse, DTECat.UNIT.name + '_' + str(o['uniMedida']))
         unit = getattr(DTEValue, k.value)
@@ -214,6 +216,7 @@ class DTELine:
             goods = True
 
 
+        deduct = not is_fiscal(typ)
         r = DTELine(
                 o['precioUni'],
                 o['codigo'],
@@ -223,15 +226,20 @@ class DTELine:
                 goods=goods,
                 service=service,
                 num=o['numItem'],
-                deduct=False,
+                deduct=deduct,
+                typ=typ,
                 )
-        
-        for v in o['tributos']:
-            k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
-            s = getattr(DTEValue, k.value)
-            tax = Tax(s)
-            r.add_tax(tax)
-           
+       
+        tributos = o['tributos']
+        if tributos != None:
+            for v in tributos:
+                k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
+                s = getattr(DTEValue, k.value)
+                tax = Tax(s)
+                r.add_tax(tax)
+        else:
+            r.add_tax(Tax(DTEValue.TAX_VAT))
+
         return r
 
 
@@ -300,6 +308,10 @@ class DTE(RunningTotal, Exportable):
             raise AttributeError('date already set')
         self.dt = dt
         return True
+
+
+    def get_version(self):
+        return version_for(self.typ)
 
 
     def get_datetime(self):
@@ -406,14 +418,16 @@ class DTE(RunningTotal, Exportable):
         typ = getattr(DTEValue, v.value)
         logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
         emitter = self_deserialize(o['emisor'])
-        recipient = entity_deserialize(o['receptor'])
+        recipient = None
+        if o['receptor'] != None:
+            recipient = entity_deserialize(o['receptor'])
         uu = uuid.UUID(o['identificacion']['codigoGeneracion'])
         dt = datetime.datetime.fromisoformat('{}T{}'.format(o['identificacion']['fecEmi'], o['identificacion']['horEmi']))
 
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
 
         for v in o['cuerpoDocumento']:
-            ln = DTELine.deserialize(v)
+            ln = DTELine.deserialize(v, typ)
             r.add_line(ln)
  
         for v in o['resumen']['pagos']:
@@ -440,9 +454,7 @@ class DTE(RunningTotal, Exportable):
         @todo Split up each section in discrete functions.
         """
         self.set_datetime()
-        version = 4
-        if self.typ in [DTEValue.DOC_FE, DTEValue.DOC_FSEE]:
-            version = 2
+        version = self.get_version()
         env = int(DTECat.ENV.value)
         doc = int(DTECat.DOC.value)
         mod = int(DTECat.MODEL.value)
@@ -487,12 +499,21 @@ class DTE(RunningTotal, Exportable):
 
         z_tax = {}
         tributos = []
+        fiscal = is_fiscal(self.typ)
         for k in self.taxes.keys():
-            tributos.append(k.serialize())
-            z_tax[k] = k.get_total()
+            if fiscal:
+                tributos.append(k.serialize())
+            logg.debug('have tax {}'.format(k))
+            z_tax[k.typ] = k.get_total()
+
+        if fiscal:
+            net_value = self.get_net()
+        else:
+            net_value = self.get_gross()
+            tributos = None
 
         o['resumen'] = {
-                'totalGravada': self.get_net(),
+                'totalGravada': net_value,
                 'totalExenta': 0,
                 'totalNoSuj': 0,
                 'descuGravada': 0,
@@ -500,8 +521,8 @@ class DTE(RunningTotal, Exportable):
                 'descuNoSuj': 0,
                 'porcentajeDescuento': 0,
                 'totalDescu': 0,
-                'subTotal': self.get_net(),
-                'subTotalVentas': self.get_net(),
+                'subTotal': net_value,
+                'subTotalVentas': net_value,
                 'ivaRete': 0,
                 'observaciones': self.comment,
                 'montoTotalOperacion': self.get_gross(),
@@ -516,9 +537,9 @@ class DTE(RunningTotal, Exportable):
             }
 
         if self.typ in [DTEValue.DOC_CCFE, DTEValue.DOC_FSEE]:
-                o['resumen']['ivaPerci'] = 0
+            o['resumen']['ivaPerci'] = 0
         elif self.typ in [DTEValue.DOC_FE]:
-                o['resumen']['totalIva'] = z_tax[k]
+            o['resumen']['totalIva'] = z_tax[DTEValue.TAX_VAT]
 
         o['apendice'] = [
                 {

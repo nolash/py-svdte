@@ -163,3 +163,12 @@ def location_link(s):
     return _location_idx[s]
 
 
+def version_for(typ):
+    version = 4
+    if typ in [DTEValue.DOC_FE, DTEValue.DOC_FSEE]:
+        version = 2
+    return version
+
+
+def is_fiscal(typ):
+    return typ in [DTEValue.DOC_CCFE]

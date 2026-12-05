@@ -5,6 +5,7 @@ import json
 import logging
 
 from svdte import version_string
+from svdte.registry import DTEValue
 
 logg = logging.getLogger('submitter')
 
@@ -15,11 +16,12 @@ class Submitter:
     submit_path = 'fesv/recepciondte'
     query_path = 'fesv/recepcion/consultadte'
 
-    def __init__(self, ctx):
+    def __init__(self, ctx, env=DTEValue.ENV_TEST):
         self.ctx = ctx
         self.host = self.ctx.get_cfg('SUBMIT_HOST')
         handler = urllib.request.HTTPSHandler(debuglevel=1)
         self.opener = urllib.request.build_opener(handler)
+        self.env = env
 
 
     def __check_token(self, host):
@@ -70,15 +72,21 @@ class Submitter:
 
     def __req_json_with_token(self, url, data, token):
         s = json.dumps(data)
+        logg.debug('sending data {}'.format(s))
         ua = urllib.request.Request(url, data=s.encode('utf-8'), method='POST')
         ua.add_header('Content-Type', 'application/json')
         ua.add_header('User-Agent', 'py-svdte v' + version_string())
         ua.add_header('Authorization', token)
+        r = None
         try:
             #r = urllib.request.urlopen(ua)
             r = self.opener.open(ua)
         except urllib.error.HTTPError as e:
-            logg.info('request fail {}'.format(e))
+            try:
+                v = json.load(e)
+                logg.info('request fail {}: {}'.format(e, v))
+            except Exception:
+                logg.info('request fail {} (no data)'.format())
             return None
         logg.debug('status {}'.format(r.status))
         if r.status < 200 or r.status > 299:
@@ -107,8 +115,7 @@ class Submitter:
         return r['selloRecibido']
 
 
-    # the submission wants private key passphrase to accept a signed artifact. That is retarded. The public key they have on file should do nicely.
-    def put_signed(self, jwt, pw_pk=None, pw_submit=None):
+    def put_signed(self, dte, signedblob, pw_pk=None, pw_submit=None, submit_id=0):
         if pw_pk == None:
             pw_pk = self.ctx.get_cfg('SIGN_PASSPHRASE')
         if pw_submit == None:
@@ -117,11 +124,15 @@ class Submitter:
         if token == None:
             token = self.auth(pw=pw)
         url = urllib.parse.urlunparse(('https', self.host, self.submit_path, None, None, None,))
+
+        typ = dte.get_type()
         s = {
-                'active': 'True',
-                'nit': self.ctx.nit(),
-                'passwordPri': pw_pk,
-                'dteJson': jwt,
+                'ambiente': self.env.value[1],
+                'idEnvio': submit_id,
+                'version': dte.get_version(),
+                'tipoDte': typ.value[1],
+                'documento': signedblob,
+                'codigoGeneracion': dte.get_uu(),
                 }
         r = self.__req_json_with_token(url, s, token)
         if r == None:

@@ -4,6 +4,12 @@ import enum
 
 from svdte.registry import DTEValue
 
+
+def trunc_precision(v, precision=2):
+    r = int(v * 10 ** precision)
+    return r / 10 ** precision
+
+
 class TaxBurden(enum.IntEnum):
     TAX_VAT    = 13
     TAX_TOURIST_ACCOM = 5
@@ -46,6 +52,7 @@ class Tax:
         @return Tax split value as float
         """
         taxdelta = v - (v / self.div)
+        #return trunc_precision(float(taxdelta))
         return round(float(taxdelta), 2)
 
 
