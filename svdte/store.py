@@ -1,11 +1,14 @@
 import enum
 import zlib
+import logging
 
-import lmdb
+from whee.lmdb import LMDBStore
 
 from svdte.dte import DTEValue, DTECat
 from svdte.registry import cat_from_value
 from svdte import version_bytes
+
+logg = logging.getLogger('store')
 
 
 class StoreKey(enum.Enum):
@@ -25,26 +28,33 @@ def dtetyp_key(typ, k):
 class Store:
 
     def __init__(self, path):
-        self.db = lmdb.open(path)
+        #self.db = lmdb.open(path)
+        self.db = LMDBStore(base=path, dbname='svdte')
         self.check_version()
 
 
     def __del__(self):
-        self.db.close()
+        try:
+            self.db.close()
+        except AttributeError:
+            pass
 
 
     def check_version(self):
-        tx = self.db.begin(write=True)
-        v = tx.get(StoreKey.VERSION.value)
-        if v == None:
-            tx.put(StoreKey.VERSION.value, version_bytes())
-        tx.commit()
+        self.db.start(write=True)
+        v = None
+        try:
+            v = self.db.get(StoreKey.VERSION.value)
+        except FileNotFoundError:
+            v = version_bytes()
+            self.db.put(StoreKey.VERSION.value, v)
+        logg.debug('have db version {}'.format(v))
+        self.db.stop()
 
 
     def put(self, k, v):
-        tx = self.db.begin(write=True)
-        tx.put(k, v)
-        tx.commit()
+        self.db.put(k, v)
+        self.db.flush()
 
 
     def put_dte(self, typ, k, v):
@@ -55,14 +65,17 @@ class Store:
 
 
     def get(self, k):
-        tx = self.db.begin()
-        v = tx.get(k)
+        v = self.db.get(k)
         return v
 
 
     def get_dte(self, typ, k):
         k = dtetyp_key(typ, k)
-        tx = self.db.begin()
-        v = tx.get(k)
+        v = self.db.get(k)
         s = zlib.decompress(v)
         return s
+
+
+    def close(self):
+        self.db.stop()
+        self.db.close()
