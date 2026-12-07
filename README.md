@@ -129,17 +129,22 @@ Louis Holbrook.
 
 ## Legal
 
-The code of this project is licensed under GNU Lesser General Public License 3.0 or later (`LGPL-3.0-or-later`). Its documentation and all other written assets under Creative Commons Attribution-Sharealike 4.0 (`CC-BY-SA-4.0`). Licence texts are packaged with this project.
+The code of this project is licensed under GNU Lesser General Public License 3.0 or later (`LGPL-3.0-or-later`). Its documentation and all other written assets under Creative Commons Attribution-Sharealike 4.0 (`CC-BY-SA-4.0`). Any exceptions will be explicitly noted. Licence texts are packaged with this project.
 
-The licences of its dependencies are:
+The licenses of the project dependencies are:
 
 * `python`: Python Software Foundation License Version 2 (`PSF-2.0`)
-* `confini`: Do What the F\*\*k You Want To Public License (`WTFPL`)
-* `pycountry`: `LGPL-2.0-or-later`
-* `jsonschema`: `MIT`
+* `confini`, `whee` and `shep`: Do What the F\*\*k You Want To Public License (`WTFPL`)
+* `pycountry`: GNU Lesser General Public License 2.0+ `LGPL-2.0-or-later`
+* `num2words`: GNU Lesser General Public License 2.1 `LGPL-2.1`
+* `fastjsonschema`: Modified BSD `BSD-3-Clause`
+* `whoosh`: FreeBSD License `BSD-2-Clause`
+* `usawa`: GNU General Public License 3.0+ (GPL-3.0-or-later) (see below)
+
+Any parts using code from the `usawa` dependency are related to code specific to integration with that environment, and its licensing terms does not affect the remainder of the artifacts produced. However, please take care that if you use any code from this repository that brings in `usawa` dependencies, then that derived work will have to be `GPL-3.0-or-later`.
 
 The official vocabulary lists and schemas bundled with this project are assumed to be in **Public Domain**.
 
-Source used to link the administrative location vocabulary is https://github.com/chivichi3143/catalogo-geo-dte-el-salvador. The data source is unknown and the license is unspecified.
+The json data file (`svdte/data/catalogo_geo_dte_v2.json`) disambiguating administrative districts in El Salvador, written by Kevin Garcia (chivichi3143@github), is released under Public Domain Dedication and License (PDDL).
 
-Copyright of all new written material in this project is held by Nodominium S.A.S. de C.V. in El Salvador, all rights reserved.
+Copyright of all original material in this project is held by Nodominium S.A.S. de C.V. (NRC 359042-9) in El Salvador, all rights reserved.
