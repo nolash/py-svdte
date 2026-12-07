@@ -139,6 +139,7 @@ The licenses of the project dependencies are:
 * `num2words`: GNU Lesser General Public License 2.1 `LGPL-2.1`
 * `fastjsonschema`: Modified BSD `BSD-3-Clause`
 * `whoosh`: FreeBSD License `BSD-2-Clause`
+* `fm-index`: MIT License `MIT`
 * `usawa`: GNU General Public License 3.0+ (GPL-3.0-or-later) (see below)
 
 Any parts using code from the `usawa` dependency are related to code specific to integration with that environment, and its licensing terms does not affect the remainder of the artifacts produced. However, please take care that if you use any code from this repository that brings in `usawa` dependencies, then that derived work will have to be `GPL-3.0-or-later`.

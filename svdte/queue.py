@@ -10,9 +10,10 @@ from svdte.dte import DTE
 logg = logging.getLogger('queue')
 
 
+# TODO: general, move paths to cfg
 class ProcessingQueue:
 
-    def __init__(self, path, store_factory=None, store_events=True, trace=False):
+    def __init__(self, path, cfg, signer, submitter=None, copier=None, store_factory=None, store_events=True, trace=False):
         self.store_factory = None
         if store_factory == None:
             self.store_factory = SimpleFileStoreFactory(path).add
@@ -32,12 +33,17 @@ class ProcessingQueue:
         self.states.alias('failrcpt', self.states.REJECTED | self.states.RECIPIENT)
         self.states.alias('waitaccount', self.states.DEFERRED | self.states.ACCOUNT)
         self.states.alias('failaccount', self.states.REJECTED | self.states.ACCOUNT)
-        logg.debug('processing queue in ' + path)
         self.trace = trace
+        self.cfg = cfg
+        self.cur = None
+        self.signer = signer
+        self.submitter = submitter
+        self.copier = copier
+        logg.debug('processing queue in ' + path)
 
 
     def apply_event(self, k, oldstate, newstate):
-        logg.debug('event {} {}'.format(k, oldstate))
+        logg.debug('event {} {} -> {}'.format(k, oldstate, newstate))
 
     
     def verify_change(self, k, oldstate, newstate):
@@ -49,6 +55,26 @@ class ProcessingQueue:
             raise ValueError('must be queueitem')
         v = item.export()
         self.states.put(item.get_uu(), v)
+        self.cur = item
+        self.__sign(item)
+
+
+    def __sign(self, item):
+        k = item.get_uu()
+        pw = self.cfg.get('SIGN_PASSPHRASE')
+        if self.signer.sign(item.get_dte(), pw):
+            v = item.export()
+            self.states.replace(k, v)
+            self.states.next(k)
+        self.__submit(item)
+
+
+    def __submit(self, item):
+        self.__copies(item)
+
+
+    def __copies(self, item):
+        pass
 
 
 class QueueItem:
@@ -58,19 +84,31 @@ class QueueItem:
         #s = dte.export()
         #o = DTE.imprt(s)
         #self.o = o.serialize()
-        self.o = dte.serialize()
+        self.dte = dte
+        self.k = dte.get_uu()
         self.eml = None
         self.ev = []
+        self.sign = None
+        self.seal = None
+        self.copies = []
 
-    
+
+    def get_dte(self):
+        return self.dte
+   
+
     def get_uu(self):
-        return self.o['identificacion']['codigoGeneracion']
+        #return self.o['identificacion']['codigoGeneracion']
+        return self.k
 
 
     def serialize(self):
         o = {
-                'dte': self.o,
+                'dte': self.dte.serialize(),
                 'rcpt_email': self.eml,
+                'signature': self.sign,
+                'seal': self.seal,
+                'copies': self.copies,
                 'last_error': self.get_last_err(),
                 'trace': self.ev,
                 }

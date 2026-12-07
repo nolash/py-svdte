@@ -2,6 +2,8 @@ import unittest
 import tempfile
 import shutil
 import logging
+import uuid
+import os
 
 from svdte.queue import ProcessingQueue, QueueItem
 from svdte.dte import DTE
@@ -12,10 +14,26 @@ from svdte.ident import Ident
 from svdte.loc import DomesticLocation
 from svdte.act import Activity
 from svdte.tax import Tax
+from svdte.config import load_config
 
+
+test_path = os.path.realpath(os.path.dirname(__file__))
+config_path = os.path.join(test_path, 'config')
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
+
+
+class MockSigner:
+
+    def sign(self, dte, pw):
+        return str(uuid.uuid4())
+
+
+class MockSubmitter:
+
+    def put_signed(self, dte, signed_blob, pw_pk=None, pw_submit=None, submid_id=0):
+        return str(uuid.uuid4())
 
 
 class TestQueue(unittest.TestCase):
@@ -26,7 +44,9 @@ class TestQueue(unittest.TestCase):
         self.activity = Activity('ACT_ALOJAMIENTO_NCP')
         self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         self.path = tempfile.mkdtemp()
-        self.q = ProcessingQueue(self.path)
+        signer = MockSigner()
+        cfg = load_config(config_path)
+        self.q = ProcessingQueue(self.path, cfg, signer)
 
     
     def tearDown(self):
@@ -34,7 +54,7 @@ class TestQueue(unittest.TestCase):
         pass
 
 
-    def test_queue_move(self):
+    def test_queue_new(self):
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         o.set(DTEValue.ENV_PROD)
@@ -49,7 +69,6 @@ class TestQueue(unittest.TestCase):
         item = QueueItem(o)
         self.q.new(item)
 
-
-
+   
 if __name__ == '__main__':
     unittest.main()

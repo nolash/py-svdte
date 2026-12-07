@@ -32,7 +32,6 @@ def main():
         logg.setLevel(logging.DEBUG)
 
     ctx = Context.from_config_path(args.c)
-
     dte = DTE.imprt_file(args.json_file)
     dte.set(DTEValue.ENV_PROD)
     dte.set(DTEValue.MODEL_PRIMARY)

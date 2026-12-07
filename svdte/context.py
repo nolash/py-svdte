@@ -15,6 +15,9 @@ class Context:
     """
     def __init__(self, entity, cfg=None):
         self.o = entity
+#        self.submitter = None
+#        self.copier = None
+#        self.signer = None
         self.rcpt = None
         self.cfg = cfg
         self.rundir = cfg.get('SYS_RUNDIR')
@@ -76,7 +79,31 @@ class Context:
 
     def set_activity_type(self, typ):
         self.o.use_activity(typ)
-
+#
+#
+#    def set_signer(self, signer):
+#        self.signer = signer
+#
+#
+#    def get_signer(self):
+#        return self.signer
+#
+#
+#    def set_submitter(self, submitter):
+#        self.submitter = submitter
+#
+#
+#    def get_submitter(self):
+#        return self.submitter
+#
+#
+#    def set_copier(self, copier):
+#        self.copier = copier 
+#
+#
+#    def get_copier(self):
+#        return self.copier
+#
 
     def __str__(self):
         return "DTEContext with " + str(self.o)
