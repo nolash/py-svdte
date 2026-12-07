@@ -5,3 +5,4 @@ whoosh~=2.7.4
 wheepy==0.0.8a2
 usawa~=0.3.2
 num2words~=0.5.4
+shep~=0.3.6
