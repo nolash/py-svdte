@@ -18,7 +18,6 @@ class TestValues(unittest.TestCase):
 
     def setUp(self):
         self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
-#        self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA, DTEValue.MUNICIPALITY_LA_UNION_SUR, DTEValue.DEP_LA_UNION)
         self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
         self.activity = Activity('ACT_ALOJAMIENTO_NCP')
         self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
