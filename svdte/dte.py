@@ -304,8 +304,16 @@ class DTE(RunningTotal, Exportable):
         self.sign = sign
 
 
+    def get_sign(self):
+        return self.sign
+
+
     def set_seal(self, seal):
         self.seal = seal
+
+
+    def get_seal(self):
+        return self.seal
 
 
     def set_datetime(self, dt=None):

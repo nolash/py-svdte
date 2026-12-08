@@ -25,8 +25,9 @@ class SVFEApiSigner:
         self.opener = urllib.request.build_opener(handler)
 
 
-    def sign(self, dte):
-        pw = self.crx.get_cfg('SIGN_PASSPHRASE')
+    def sign(self, dte, pw=None):
+        if pw == None:
+            pw = self.ctx.get_cfg('SIGN_PASSPHRASE')
         if dte.sign != None:
             raise AttributeError('already signed')
         o = {

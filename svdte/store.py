@@ -1,6 +1,7 @@
 import enum
 import zlib
 import logging
+import uuid
 
 from whee.lmdb import LMDBStore
 from whee.fs import FsStore
@@ -17,6 +18,7 @@ class StoreKey(enum.Enum):
     VERSION = b'\x00'
     ENTITY = b'\x01'
     DTE = b'\x02'
+    DTETYP = b'\x03'
 
 
 class StoreType(enum.IntEnum):
@@ -29,8 +31,12 @@ def dtetyp_key(typ, k):
     if cat_from_value(typ) != DTECat.DOC:
         raise ValueError('not a DTE doc type')
     v = int(typ.value[1])
-    k = StoreKey.DTE.value + v.to_bytes(1) + k
+    k = StoreKey.DTETYP.value + v.to_bytes(1) + k
     return k
+
+
+def dte_key(k):
+    return StoreKey.DTE.value + k
 
 
 class Store:
@@ -67,24 +73,25 @@ class Store:
         self.db.stop()
 
 
-    def put(self, k, v):
-        self.db.put(k, v)
+    def put(self, k, v, exist_ok=False):
+        self.db.put(k, v, exist_ok=exist_ok)
         self.db.flush()
 
 
-    def put_dte(self, typ, k, v):
-        k = dtetyp_key(typ, k)
+    def put_dte_typ(self, typ, k, v, exist_ok=False):
+        uu = uuid.UUID(k)
+        k = dtetyp_key(typ, uu.bytes)
         s = v.export()
         b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
-        return self.put(k, b)
+        return self.put(k, b, exist_ok=exist_ok)
 
 
-    def put_dte_instance(self, dte):
+    def put_dte(self, dte, exist_ok=False):
         v = dte.get_uu_bytes()
-        k = dtetyp_key(dte.get_type(), v)
+        k = dte_key(v)
         s = dte.export_finalized()
         b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
-        return self.put(k, b)
+        return self.put(k, b, exist_ok=exist_ok)
 
 
     def get(self, k):
@@ -92,8 +99,19 @@ class Store:
         return v
 
 
-    def get_dte(self, typ, k):
-        k = dtetyp_key(typ, k)
+    def get_dte(self, k):
+        uu = uuid.UUID(k)
+        k = dte_key(uu.bytes)
+        v = self.db.get(k)
+        b = zlib.decompress(v)
+        s = b.decode('utf-8')
+        return DTE.imprt(s)
+
+
+
+    def get_dte_typ(self, typ, k):
+        uu = uuid.UUID(k)
+        k = dtetyp_key(typ, uu.bytes)
         v = self.db.get(k)
         b = zlib.decompress(v)
         return b.decode('utf-8')

@@ -6,6 +6,7 @@ from shep.store.file import SimpleFileStoreFactory
 from shep.persist import PersistedState
 
 from svdte.dte import DTE
+from svdte.store import dte_key
 
 logg = logging.getLogger('queue')
 
@@ -45,6 +46,7 @@ class ProcessingQueue:
         self.signer = signer
         self.submitter = submitter
         self.copier = copier
+        self.store = store
         logg.debug('processing queue in ' + path)
 
 
@@ -56,16 +58,17 @@ class ProcessingQueue:
         return True
         
 
-    def new(self, item):
-        if not isinstance(item, QueueItem):
-            raise ValueError('must be queueitem')
+    def start(self, uu):
+        dte = self.store.get_dte(uu)
+        item = QueueItem(uu)
         v = item.export()
-        self.states.put(item.get_uu(), v)
+        self.states.put(uu, v)
         self.cur = item
-        self.__sign(item)
+        self.__sign(item, dte)
 
 
     def resume(self, uu):
+        dte = self.store.get_dte(uu)
         k = self.states.state(uu)
         v = self.states.match(k)
         if k == self.states.DONE:
@@ -85,37 +88,39 @@ class ProcessingQueue:
         if 'DEFER' in v[1]:
             self.states.change(uu, self.states.RETRY, self.states.DEFER)
         s = self.states.get(uu)
-        o = QueueItem.imprt(s)
-        return fn(o)
+        o = QueueItem.imprt(uu, s)
+        return fn(o, dte)
 
 
-    def __sign(self, item):
+    def __sign(self, item, dte):
         k = item.get_uu()
-        pw = self.cfg.get('SIGN_PASSPHRASE')
-        v = self.signer.sign(item.get_dte(), pw)
+        v = self.signer.sign(dte)
         if v == None:
             self.states.move(k, self.states.FAILSIGN)
             return False
         else:
-            item.set_sign(v)
+            dte.set_sign(v)
+            self.store.put_dte(dte, exist_ok=True)
             r = item.export()
             logg.debug('after sign export {}'.format(r))
             self.states.replace(k, r)
             self.states.move(k, self.states.SUBMIT)
-        return self.__submit(item)
+        return self.__submit(item, dte)
 
 
-    def __submit(self, item):
+    def __submit(self, item, dte):
         if self.submitter == None:
             return False
         k = item.get_uu()
         pw = self.cfg.get('SUBMIT_PASSPHRASE')
-        v = self.submitter.put_signed(item.get_dte(), pw)
+        sig = dte.get_sign()
+        v = self.submitter.put_signed(dte, sig, pw=pw)
         if v == None:
             self.states.move(k, self.states.FAILSUBMIT)
             return False
         else:
-            item.set_submit(v)
+            dte.set_seal(v)
+            self.store.put_dte(dte, exist_ok=True)
             r = item.export()
             logg.debug('after submit export {}'.format(r))
             self.states.replace(k, r)
@@ -133,17 +138,18 @@ class ProcessingQueue:
 
 class QueueItem:
 
-    
     initial_backoff_ms = 500
     max_backoff_ms = 60000
 
-    def __init__(self, dte):
+    #def __init__(self, dte):
+    def __init__(self, uu):
         # verify dte schema and serialize
         #s = dte.export()
         #o = DTE.imprt(s)
         #self.o = o.serialize()
-        self.dte = dte
-        self.k = dte.get_uu()
+        #self.dte = dte
+        #self.k = dte.get_uu()
+        self.k = uu
         self.eml = None
         self.ev = []
         self.sign = None
@@ -151,12 +157,12 @@ class QueueItem:
         self.copies = []
         self.dtnext = None
         self.fails = 0
-        self.set_sign = self.dte.set_sign
-        self.set_submit = self.dte.set_seal
+        #self.set_sign = self.dte.set_sign
+        #self.set_submit = self.dte.set_seal
 
 
-    def get_dte(self):
-        return self.dte
+#    def get_dte(self):
+#        return self.dte
    
 
     def get_uu(self):
@@ -165,9 +171,10 @@ class QueueItem:
 
 
     @staticmethod
-    def deserialize(o):
-        dte = DTE.deserialize(o['dte'])
-        r = QueueItem(dte)
+    def deserialize_for(uu, o):
+        #        dte = DTE.deserialize(o['dte'])
+        #r = QueueItem(dte)
+        r = QueueItem(uu)
         r.eml = o['rcpt_email']
         for v in o['copies']:
             r.append(self.copies, v)
@@ -178,7 +185,7 @@ class QueueItem:
 
     def serialize(self):
         o = {
-                'dte': self.dte.serialize(include_certifications=True),
+                #'dte': self.dte.serialize(include_certifications=True),
                 'rcpt_email': self.eml,
                 'copies': self.copies,
                 'last_error': self.get_last_err(),
@@ -195,9 +202,9 @@ class QueueItem:
 
     
     @staticmethod
-    def imprt(s):
+    def imprt(uu, s):
         o = json.loads(s)
-        return QueueItem.deserialize(o)
+        return QueueItem.deserialize_for(uu, o)
 
 
     def export(self):

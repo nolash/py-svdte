@@ -27,25 +27,25 @@ logg = logging.getLogger()
 
 class MockSigner:
 
-    def sign(self, dte, pw):
+    def sign(self, dte, pw=None):
         return str(uuid.uuid4())
 
 
 class MockFailSigner:
 
-    def sign(self, dte, pw):
+    def sign(self, dte, pw=None):
         return None
 
 
 class MockSubmitter:
 
-    def put_signed(self, dte, signed_blob, pw_pk=None, pw_submit=None, submid_id=0):
+    def put_signed(self, dte, signed_blob, pw=None, submid_id=0):
         return str(uuid.uuid4())
 
 
 class MockFailSubmitter:
 
-    def put_signed(self, dte, signed_blob, pw_pk=None, pw_submit=None, submid_id=0):
+    def put_signed(self, dte, signed_blob, pw=None, submid_id=0):
         return None
 
 
@@ -79,10 +79,11 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
-        self.store.put_dte_instance(o)
+        self.store.put_dte(o)
 
-        item = QueueItem(o)
-        q.new(item)
+        #item = QueueItem(o)
+        #q.new(item)
+        item = q.start(o.get_uu())
 
 
     def test_queue_submit(self):
@@ -95,10 +96,11 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
-        self.store.put_dte_instance(o)
+        self.store.put_dte(o)
 
-        item = QueueItem(o)
-        q.new(item)
+        #item = QueueItem(o)
+        #q.new(item)
+        item = q.start(o.get_uu())
 
 
     def test_queue_signfail(self):
@@ -111,9 +113,11 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        self.store.put_dte(o)
 
-        item = QueueItem(o)
-        q.new(item)
+        #item = QueueItem(o)
+        #q.new(item)
+        item = q.start(o.get_uu())
 
 
     def test_queue_submitfail(self):
@@ -126,10 +130,11 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
-        self.store.put_dte_instance(o)
+        self.store.put_dte(o)
 
-        item = QueueItem(o)
-        q.new(item)
+        #item = QueueItem(o)
+        #q.new(item)
+        item = q.start(o.get_uu())
 
 
     def test_queue_resume(self):
@@ -142,11 +147,12 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
-        self.store.put_dte_instance(o)
+        self.store.put_dte(o)
         uu = o.get_uu()
 
-        item = QueueItem(o)
-        q.new(item)
+        #item = QueueItem(o)
+        #q.new(item)
+        item = q.start(o.get_uu())
 
         submitter = MockSubmitter()
         signer = MockSigner()
