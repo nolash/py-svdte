@@ -144,8 +144,10 @@ The licenses of the project dependencies are:
 
 Any parts using code from the `usawa` dependency are related to code specific to integration with that environment, and its licensing terms does not affect the remainder of the artifacts produced. However, please take care that if you use any code from this repository that brings in `usawa` dependencies, then that derived work will have to be `GPL-3.0-or-later`.
 
-The official vocabulary lists and schemas bundled with this project are assumed to be in **Public Domain**.
+The official vocabulary lists and schemas bundled with this project are assumed to be in **Public Domain**. Historical json schemas no longer listed on the official websites were obtained from the [Herson Cruz Github repository](https://github.com/herson/dte-json-schemas).
 
 The json data file (`svdte/data/catalogo_geo_dte_v2.json`) disambiguating administrative districts in El Salvador, written by Kevin Garcia (chivichi3143@github), is released under Public Domain Dedication and License (PDDL).
+
+
 
 Copyright of all original material in this project is held by Nodominium S.A.S. de C.V. (NRC 359042-9) in El Salvador, all rights reserved.

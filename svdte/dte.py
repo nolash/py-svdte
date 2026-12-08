@@ -6,7 +6,7 @@ import uuid
 
 import num2words
 
-from .base import Exportable
+from .base import Exportable, Importable
 from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
@@ -246,7 +246,7 @@ class DTELine:
 
 
 
-class DTE(RunningTotal, Exportable):
+class DTE(RunningTotal, Exportable, Importable):
     """!A representation of a DTE asset.
 
     This is the primary interface for producing DTE assets.
@@ -430,7 +430,7 @@ class DTE(RunningTotal, Exportable):
 
     
     @staticmethod
-    def deserialize(o):
+    def deserialize(o, legacy=False):
         v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
         typ = getattr(DTEValue, v.value)
         logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
@@ -657,3 +657,5 @@ class DTESeal:
 
     def apply(self, dte):
         dte.set_seal(self.seal)
+
+

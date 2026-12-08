@@ -7,7 +7,7 @@ def location_deserialize(o):
     loc = None
     v = o.get('direccion')
     if v != None:
-        if v['distrito'] != '00':
+        if v['departamento'] != '00':
             loc = DomesticLocation.deserialize(o)
         else:
             loc = Location.deserialize(o)
@@ -61,6 +61,62 @@ class Location:
         return Location(country, address=addr)
 
 
+class VagueDomesticLocation(Location):
+
+    @staticmethod
+    def __init__(municipality, department, address=None):
+        super(VagueDomesticLocation, self).__init__('SV', address=address)
+        self.mncp = municipality
+        self.dept = department
+
+
+    def get(self):
+        return (None, self.mncp, self.dept,)
+
+
+    def serialize(self):
+        """!Create a dict object mapped to the *location* part of the json-schema of the DTE entity.
+
+        @return Serialized location as dict.
+        @note Called as part of \ref DTE.serialize "svdte.dte.DTE.serialize" and \ref base.Exportable.export "svdte.dte.DTE.export". For DTE serialization or JSON export it is not necessary to call this directly.
+        @see base::Exportable
+        """
+        addr = self.addr
+        if addr == None:
+            addr = "?"
+        return {
+                "departamento": self.dept.value[1],
+                "municipio": self.mncp.value[1],
+                "complemento": addr,
+                }
+
+
+    @staticmethod
+    def deserialize(o):
+        v = o['direccion']
+        distrito 
+        country = v.get('codPais')
+        addr = None
+        if o != None:
+            addr = v['complemento']
+
+        s = getattr(DTEValueReverse, DTECat.MUNICIPALITY.name + '_' + v['municipio'])
+        municipality = getattr(DTEValue, s.value)
+
+        s = getattr(DTEValueReverse, DTECat.DEP.name + '_' + v['departamento'])
+        department = getattr(DTEValue, s.value)
+
+        return VagueDomesticLocation.new(municipality, department, address=addr)
+
+
+    def __str__(self):
+        return "{}, {}, {}".format(
+                self.mncp.value[2],
+                self.dept.value[2],
+                self.addr.value[2],
+                )
+
+
 class DomesticLocation(Location):
     """!Represents a domiciled location.
 
@@ -111,7 +167,7 @@ class DomesticLocation(Location):
                 "complemento": addr,
                 }
 
-    
+
     @staticmethod
     def deserialize(o):
         v = o['direccion']

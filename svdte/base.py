@@ -15,7 +15,23 @@ script_path = os.path.realpath(os.path.dirname(__file__))
 data_path = os.path.join(script_path, 'data')
 
 
-class Exportable:
+
+class ValidBase:
+
+    def validate(self, o, allow_legacy=False):
+        """!Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
+
+        @param The serialized DTE asset (produced by `serialize`) as dict
+        @return Parameter `o` unchanged.
+        """
+        typ = self.get_type()
+        schema = schema_for(typ)
+        #schema_validate(instance=o, schema=schema)
+        r = schema_validate(o, schema, allow_legacy=allow_legacy)
+        return (o, r,)
+
+
+class Exportable(ValidBase):
     """!Abstract class for classes that enable JSON export.
     """
 
@@ -65,54 +81,11 @@ class Exportable:
         @return JSON serialization.
         """
         o = self.serialize()
-        self.schema_validate(o)
+        r = self.validate(o)
         if postprocess != None:
             o = postprocess(o)
         s = json.dumps(o)
         return s
-
-
-    @classmethod
-    def __process_import(clas, o):
-        v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
-        typ = getattr(DTEValue, v.value)
-        sign = o.get('firmaElectronica')
-        seal = o.get('selloRecibido')
-        if sign:
-            del(o['firmaElectronica'])
-        if seal:
-            del(o['selloRecibido'])
-
-        schema = schema_for(typ)
-        schema_validate(instance=o, schema=schema)
-
-        if sign:
-            o['firmaElectronica'] = sign
-        if seal:
-            o['selloRecibido'] = seal
-
-        return clas.deserialize(o)
-
-
-    @classmethod
-    def imprt(clas, s):
-        o = json.loads(s)
-        return clas.__process_import(o)
-        
-
-    @classmethod
-    def imprt_io(clas, w):
-        o = json.load(w)
-        return clas.__process_import(o)
-        
-
-    @classmethod
-    def imprt_file(clas, filename):
-        f = open(filename, 'r')
-        o = json.load(f)
-        f.close()
-        return clas.__process_import(o)
-
 
     def export_io(self, w):
         """!Export DTE asset to JSON and write to the provided io.write implementer.
@@ -122,7 +95,7 @@ class Exportable:
         @return The uu string (e.g. *Código Generación*) for the DTE asset
         """
         o = self.serialize()
-        self.schema_validate(o)
+        self.validate(o)
         json.dump(o, w)
         return self.get_uu()
 
@@ -137,7 +110,7 @@ class Exportable:
         @return The uu string (e.g. *Código Generación*) for the DTE asset.
         """
         o = self.serialize()
-        self.schema_validate(o)
+        self.validate(o)
         uu = self.get_uu()
         fp = os.path.join(d, uu + '.json')
         f = open(fp, 'w')
@@ -145,15 +118,61 @@ class Exportable:
         f.close()
         return uu
 
-    
-    def schema_validate(self, o):
-        """!Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
 
-        @param The serialized DTE asset (produced by `serialize`) as dict
-        @return Parameter `o` unchanged.
-        """
-        typ = self.get_type()
+class Importable(ValidBase):
+
+    # TODO: this may belong in the DTE class, since we are inspecting fields directly
+    @classmethod
+    def __process_import(clas, o, allow_legacy=False):
+        v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
+        typ = getattr(DTEValue, v.value)
+        sign = o.get('firmaElectronica')
+        seal = o.get('selloRecibido')
+        if sign:
+            del(o['firmaElectronica'])
+        if seal:
+            del(o['selloRecibido'])
+
         schema = schema_for(typ)
-        #schema_validate(instance=o, schema=schema)
-        schema_validate(o, schema)
-        return o
+        r = schema_validate(instance=o, schema=schema, allow_legacy=allow_legacy)
+
+        if sign:
+            o['firmaElectronica'] = sign
+        if seal:
+            o['selloRecibido'] = seal
+
+        return clas.deserialize(o, r[1])
+
+
+    @classmethod
+    def imprt(clas, s, allow_legacy=False):
+        o = json.loads(s)
+        return clas.__process_import(o, allow_legacy=allow_legacy)
+        
+
+    @classmethod
+    def imprt_io(clas, w, allow_legacy=False):
+        o = json.load(w)
+        return clas.__process_import(o, allow_legacy=allow_legacy)
+        
+
+    @classmethod
+    def imprt_file(clas, filename, allow_legacy=False):
+        f = open(filename, 'r')
+        o = json.load(f)
+        f.close()
+        return clas.__process_import(o, allow_legacy=allow_legacy)
+
+
+    @staticmethod
+    def fingerprint(data):
+        try:
+            if isinstance(data, bytes):
+                data = data.decode('utf-8-sig')
+        except Exception:
+            return None
+        o = json.loads(data)
+        v = o.get('identificacion')
+        if v == None:
+            return None
+        return v.get('codigoGeneracion')

@@ -7,26 +7,62 @@ import logging
 
 import fastjsonschema
 
-from svdte.registry import data_path, DTEValue
+from svdte.registry import data_path, DTEValue, DTEValueReverse, DTECat
 
 logg = logging.getLogger('schema')
 
 schema_path = os.path.join(data_path, 'schema')
+legacy_path = os.path.join(schema_path, 'legacy')
 schemafiles = {
     DTEValue.DOC_CCFE: 'v4/fe-ccf-v4.json',
     DTEValue.DOC_FE: 'v2/fe-f-v2.json',
     DTEValue.DOC_FSEE: 'v2/fe-fse-v2.json',
     DTEValue.DOC_CDE: 'v2/fe-cd-v2.json',
         }
+legacyprefix = {
+    DTEValue.DOC_CCFE: 'DTE-CCFE',
+    DTEValue.DOC_FE: 'DTE-FE',
+    DTEValue.DOC_FSEE: 'DTE-FSEE',
+    DTEValue.DOC_CDE: 'DTE-CDE',
+        }
 
 
-def schema_validate(instance, schema):
+# TODO: it doesnt feel clean to directly inspect the instance here, we should rather already know the type somehow
+def schema_validate_legacy(instance):
+    s = getattr(DTEValueReverse, DTECat.DOC.name + '_' + instance['identificacion']['tipoDte'])
+    k = getattr(DTEValue, s.value)
+    k = legacyprefix[k]
+    l = len(k)
+    r = False
+    for v in os.listdir(legacy_path):
+        logg.debug('trying legacy schema {} agaist {}'.format(v, k))
+        if v[:l] == k:
+            fp = os.path.join(legacy_path, v)
+            f = open(fp, 'r')
+            o = json.load(f)
+            try:
+                schema_validate(instance, o, allow_legacy=False)
+                logg.info('legacy schema {} validates'.format(v))
+                r = True
+            except Exception as e:
+                logg.debug('fail validate against schema {} ({}): {}'.format(v, e, instance))
+                continue
+            break
+    if not r:
+        raise ValueError('no suitable legacy schema found')
+    return (instance, True,)
+
+
+def schema_validate(instance, schema, allow_legacy=False):
     o = fastjsonschema.compile(schema)
     try:
-        return o(instance)
+        o(instance)
+        return (instance, False,)
     except fastjsonschema.exceptions.JsonSchemaValueException as e:
         logg.error('schema fail: {}'.format(e))
         logg.error('instance: {}'.format(instance))
+    if allow_legacy:
+        return schema_validate_legacy(instance)
     raise ValueError('invalid JSON')
 
 
