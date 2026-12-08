@@ -102,14 +102,12 @@ while True:
     vals[v[2]] = (n, v[1], v[3].strip(),)
     if n == 2:
         typs_r[v[1]] = v[2]
-        logg.debug('typsr {}'.format(v[1]))
     k = cat_from_key(v[2])
     try:
         k = k.name
     except AttributeError as e:
         continue
     vals_r[k + '_' + v[1]] = v[2]
-    logg.info('valsr {}'.format(v[2]))
 f.close()
 
 DTEValue = enum.Enum('DTEValue', vals)

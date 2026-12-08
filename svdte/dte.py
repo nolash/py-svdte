@@ -6,7 +6,7 @@ import uuid
 
 import num2words
 
-from .base import Exportable, Importable
+from .base import Exportable, Importable, ValidationType
 from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
@@ -89,7 +89,7 @@ class DTELine:
         self.taxes = []
         self.typ = None
         if goods:
-            outself.typ = DTEValue.PROD_GOODS
+            self.typ = DTEValue.PROD_GOODS
         if service:
             if goods:
                 self.typ = DTEValue.PROD_BOTH
@@ -298,6 +298,7 @@ class DTE(RunningTotal, Exportable, Importable):
         self.comment = None
         self.seal = None
         self.sign = None
+        self.srctyp = None
 
 
     def set_sign(self, sign):
@@ -385,7 +386,11 @@ class DTE(RunningTotal, Exportable, Importable):
         return self.typ
 
 
-    def validate(self, v, replace=False):
+    def get_sourcetype(self):
+        return self.srctyp
+
+
+    def validate_set(self, v, replace=False):
         """!Validate whether or not a value is valid for the type of DTE asset.
 
         Called by :meth:`set` 
@@ -412,7 +417,7 @@ class DTE(RunningTotal, Exportable, Importable):
         @exception ValueError from `validate`
         @see `validate`
         """
-        o = self.validate(o, replace=replace)
+        o = self.validate_set(o, replace=replace)
         k = o.value[0]
         v = o.value[1]
         self.v[k] = v
@@ -430,7 +435,7 @@ class DTE(RunningTotal, Exportable, Importable):
 
     
     @staticmethod
-    def deserialize(o, legacy=False):
+    def deserialize(o, validation_type=ValidationType.LATEST):
         v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
         typ = getattr(DTEValue, v.value)
         logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
@@ -442,6 +447,7 @@ class DTE(RunningTotal, Exportable, Importable):
         dt = datetime.datetime.fromisoformat('{}T{}'.format(o['identificacion']['fecEmi'], o['identificacion']['horEmi']))
 
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
+        r.srctyp = validation_type
         
         v = getattr(DTEValueReverse, DTECat.ENV.name + '_' + o['identificacion']['ambiente'])
         r.set(getattr(DTEValue, v.value), replace=True) #getattr(DTEValue, v))

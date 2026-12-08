@@ -4,7 +4,7 @@ import logging
 from json import encoder
 from decimal import Decimal
 
-from .schema import schema_for, schema_validate
+from .schema import schema_for, schema_validate, ValidationType
 from .registry import DTETypeReverse, DTEValue
 
 logg = logging.getLogger('base')
@@ -18,7 +18,7 @@ data_path = os.path.join(script_path, 'data')
 
 class ValidBase:
 
-    def validate(self, o, allow_legacy=False):
+    def validate(self, o, validation_type=False):
         """!Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
 
         @param The serialized DTE asset (produced by `serialize`) as dict
@@ -27,7 +27,7 @@ class ValidBase:
         typ = self.get_type()
         schema = schema_for(typ)
         #schema_validate(instance=o, schema=schema)
-        r = schema_validate(o, schema, allow_legacy=allow_legacy)
+        r = schema_validate(o, schema, typ=ValidationType.LATEST)
         return (o, r,)
 
 
@@ -67,11 +67,13 @@ class Exportable(ValidBase):
         raise NotImplementedError()
 
 
-    def validate(self):
+    def validate_set(self):
         """!Run validation checks for set properties before serialization.
 
         @return Boolean, whether or not state of class is valid.
         """
+        pass
+
 
     def export(self, postprocess=None):
         """!Export DTE asset to JSON.
@@ -123,7 +125,7 @@ class Importable(ValidBase):
 
     # TODO: this may belong in the DTE class, since we are inspecting fields directly
     @classmethod
-    def __process_import(clas, o, allow_legacy=False):
+    def __process_import(clas, o, validation_type=ValidationType.LATEST):
         v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
         typ = getattr(DTEValue, v.value)
         sign = o.get('firmaElectronica')
@@ -134,7 +136,7 @@ class Importable(ValidBase):
             del(o['selloRecibido'])
 
         schema = schema_for(typ)
-        r = schema_validate(instance=o, schema=schema, allow_legacy=allow_legacy)
+        r = schema_validate(instance=o, schema=schema, typ=validation_type)
 
         if sign:
             o['firmaElectronica'] = sign
@@ -145,30 +147,33 @@ class Importable(ValidBase):
 
 
     @classmethod
-    def imprt(clas, s, allow_legacy=False):
+    def imprt(clas, s, validation_type=ValidationType.LATEST):
         o = json.loads(s)
-        return clas.__process_import(o, allow_legacy=allow_legacy)
+        return clas.__process_import(o, validation_type=validation_type)
         
 
     @classmethod
-    def imprt_io(clas, w, allow_legacy=False):
+    def imprt_io(clas, w, validation_type=ValidationType.LATEST):
         o = json.load(w)
-        return clas.__process_import(o, allow_legacy=allow_legacy)
+        return clas.__process_import(o, validation_type=validation_type)
         
 
     @classmethod
-    def imprt_file(clas, filename, allow_legacy=False):
+    def imprt_file(clas, filename, validation_type=ValidationType.LATEST):
         f = open(filename, 'r')
         o = json.load(f)
         f.close()
-        return clas.__process_import(o, allow_legacy=allow_legacy)
+        return clas.__process_import(o, validation_type=validation_type)
 
 
     @staticmethod
     def fingerprint(data):
         try:
             if isinstance(data, bytes):
-                data = data.decode('utf-8-sig')
+                try:
+                    data = data.decode('utf-8-sig')
+                except UnicodeDecodeError:
+                    data = data.decode('latin-1')
         except Exception:
             return None
         o = json.loads(data)

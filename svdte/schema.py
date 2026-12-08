@@ -4,6 +4,7 @@
 import json
 import os
 import logging
+import enum
 
 import fastjsonschema
 
@@ -27,21 +28,26 @@ legacyprefix = {
         }
 
 
+class ValidationType(enum.IntEnum):
+    LATEST = 0
+    LEGACY = 1
+    PASS = 8
+
+
 # TODO: it doesnt feel clean to directly inspect the instance here, we should rather already know the type somehow
-def schema_validate_legacy(instance):
+def schema_validate_legacy(instance, typ=ValidationType.LEGACY):
     s = getattr(DTEValueReverse, DTECat.DOC.name + '_' + instance['identificacion']['tipoDte'])
     k = getattr(DTEValue, s.value)
     k = legacyprefix[k]
     l = len(k)
     r = False
     for v in os.listdir(legacy_path):
-        logg.debug('trying legacy schema {} agaist {}'.format(v, k))
         if v[:l] == k:
             fp = os.path.join(legacy_path, v)
             f = open(fp, 'r')
             o = json.load(f)
             try:
-                schema_validate(instance, o, allow_legacy=False)
+                schema_validate(instance, o, typ=None)
                 logg.info('legacy schema {} validates'.format(v))
                 r = True
             except Exception as e:
@@ -49,22 +55,23 @@ def schema_validate_legacy(instance):
                 continue
             break
     if not r:
+        if typ == ValidationType.PASS:
+            logg.info('schema validation passthrough reached')
+            return (instance, ValidationType.PASS,)
         raise ValueError('no suitable legacy schema found')
-    return (instance, True,)
+    return (instance, ValidationType.LEGACY,)
 
 
-def schema_validate(instance, schema, allow_legacy=False):
+def schema_validate(instance, schema, typ=ValidationType.LATEST):
     o = fastjsonschema.compile(schema)
     try:
         o(instance)
-        return (instance, False,)
+        return (instance, ValidationType.LATEST,)
     except fastjsonschema.exceptions.JsonSchemaValueException as e:
         logg.error('schema fail: {}'.format(e))
-        logg.error('instance: {}'.format(instance))
-    if allow_legacy:
-        return schema_validate_legacy(instance)
+    if typ in [ValidationType.LEGACY, ValidationType.PASS]:
+        return schema_validate_legacy(instance, typ=typ)
     raise ValueError('invalid JSON')
-
 
 
 def schema_for(typ):

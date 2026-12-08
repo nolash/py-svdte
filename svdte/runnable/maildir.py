@@ -7,6 +7,7 @@ import mimetypes
 import json
 
 from svdte.dte import DTE, DTESeal, DTEValue
+from svdte import ValidationType
 
 logging.basicConfig(level=logging.WARNING)
 logg = logging.getLogger()
@@ -16,17 +17,26 @@ ST_MAIL_MULTIPART = 1 << 0
 ST_MAIL_FILENAME = 1 << 1
 ST_MAIL_PAIR = 1 << 2
 ST_MAIL_PAIR_NAME_MATCH = 1 << 3
-ST_MAIL_JSON_ALIKE = 1 << 4
-ST_MAIL_JSON_VALID = 1 << 5
-ST_MAIL_GUESS = 1 << 6
-ST_MAIL_PDF = 1 << 7
+ST_MAIL_JSON_NOMATCH = 1 << 4
+ST_MAIL_JSON_ALIKE = 1 << 5
+ST_MAIL_JSON_VALID = 1 << 6
+ST_MAIL_GUESS = 1 << 7
+ST_MAIL_PDF = 1 << 8
 
 
 def prepare_dir(base):
     uu = str(uuid.uuid4())
-    dp = os.path.join(base, uu, 'ok')
+    dp = os.path.join(base, uu, 'latest')
     os.makedirs(dp, exist_ok=False)
-    dp = os.path.join(base, uu, 'error')
+    dp = os.path.join(base, uu, 'legacy')
+    os.makedirs(dp, exist_ok=False)
+    dp = os.path.join(base, uu, 'pass')
+    os.makedirs(dp, exist_ok=False)
+    dp = os.path.join(base, uu, 'ref')
+    os.makedirs(dp, exist_ok=False)
+    dp = os.path.join(base, uu, 'dup')
+    os.makedirs(dp, exist_ok=False)
+    dp = os.path.join(base, uu, 'attach')
     os.makedirs(dp, exist_ok=False)
     return os.path.join(base, uu)
 
@@ -89,13 +99,16 @@ def process_mail(msg, odp):
             o_json.append((slug, b,))
             if unk:
                 st |= ST_MAIL_GUESS
-            dte = None
             if DTE.fingerprint(b): 
                 st |= ST_MAIL_JSON_ALIKE
+            else:
+                logg.debug('no valid json fingerprint')
+                st |= ST_MAIL_JSON_NOMATCH
+                continue
             try:
-                dte = DTE.imprt(b, allow_legacy=True)
+                dte = DTE.imprt(b, validation_type=ValidationType.PASS)
                 st |= ST_MAIL_JSON_VALID
-                logg.info('valid json found')
+                logg.info('have dte (json) {} {}'.format(slug, dte))
                 o_json_valididx = len(o_json)-1
             except ValueError as e:
                 logg.debug('invalid json: {}'.format(e))
@@ -104,27 +117,40 @@ def process_mail(msg, odp):
         else:
             logg.info('skip file {} type {}'.format(fn, typ))
 
-    if not st & (ST_MAIL_JSON_ALIKE | ST_MAIL_JSON_VALID):
+    if dte == None:
+        logg.debug('dte not set, try remanining unknown attachments')
         for v in o_unk:
             s = v[1]
             o = None
+            if isinstance(s, bytes):
+                try:
+                    s = s.decode('utf-8-sig')
+                except UnicodeDecodeError:
+                    s = s.decode('latin-1')
             try:
                 json.loads(s)
                 o_json.append((v[0], s,))
             except Exception as e:
-                logg.debug('not json {}'.format(s))
+                logg.debug('not json {}'.format(v[0]))
                 continue
             try:
-                dte = DTE.imprt(s)
-            except:
-                pass
+                dte = DTE.imprt(b, validation_type=ValidationType.PASS)
+            except Exception as e:
+                logg.debug('unknown asset parse fail {}'.format(e))
             if dte != None:
+                logg.debug('have dte (octets) {} {}'.format(v[0], dte))
                 o_json_valididx = len(o_json)-1
             st |= ST_MAIL_JSON_ALIKE
 
+    if dte == None:
+        logg.debug('not a DTE')
+        return
+
+    v = dte.get_sourcetype()
+    dn = v.name.lower()
+
     #cmp = ST_MAIL_PDF | ST_MAIL_JSON_ALIKE
     #cmp = ST_MAIL_PDF | ST_MAIL_JSON_VALID
-    dn = 'error'
     cmp = ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE
     if st & cmp:
         if st & ST_MAIL_PDF:
@@ -185,20 +211,29 @@ def process_mail(msg, odp):
 #                    logg.debug('skip storing existing asset {}'.format(asset))
 #                slug = ref
 #                o.entry.attach(asset)
-    if st & ST_MAIL_JSON_VALID:
-        dn = 'ok'
-        o = dte.serialize()
-        s = json.dumps(o)
+
+    if st & (ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE):
         fp = os.path.join(odp, dn, slug + '.json')
-        f = open(fp, 'w')
-        f.write(s)
-        f.close()
-    elif st & ST_MAIL_JSON_ALIKE:
-        b = o_json[0][1]
-        fp = os.path.join(odp, dn, slug + '.json')
-        f = open(fp, 'wb')
-        f.write(b)
-        f.close()
+        dup = False
+        if os.path.exists(fp):
+            logg.warning('duplicate file for {}'.format(slug))
+            fp = os.path.join(odp, dn, slug + '.json-' + str(uuid.uuid4()))
+            dup = True
+        if st & ST_MAIL_JSON_VALID:
+            o = dte.serialize()
+            s = json.dumps(o)
+            f = open(fp, 'w')
+            f.write(s)
+            f.close()
+        elif st & ST_MAIL_JSON_ALIKE:
+            s = o_json[0][1]
+            f = open(fp, 'w')
+            f.write(s)
+            f.close()
+        if not dup:
+            fp_src = os.path.join(odp, 'ref', dte.get_uu() + '.json')
+            fp = os.path.join('..', dn, slug + '.json')
+            os.symlink(fp, fp_src)
 
     if st & (ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE):
         m_fp = os.path.join(odp, 'addresses.txt')

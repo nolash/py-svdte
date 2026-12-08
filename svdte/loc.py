@@ -1,17 +1,11 @@
 """!Administrative and geographical locations.
 """
+import logging
+
 from svdte.registry import location_link, DTEValue, DTEValueReverse, DTECat
+from svdte.base import ValidationType
 
-
-def location_deserialize(o):
-    loc = None
-    v = o.get('direccion')
-    if v != None:
-        if v['departamento'] != '00':
-            loc = DomesticLocation.deserialize(o)
-        else:
-            loc = Location.deserialize(o)
-    return loc
+logg = logging.getLogger('loc')
 
 
 class Location:
@@ -63,8 +57,7 @@ class Location:
 
 class VagueDomesticLocation(Location):
 
-    @staticmethod
-    def __init__(municipality, department, address=None):
+    def __init__(self, municipality, department, address=None):
         super(VagueDomesticLocation, self).__init__('SV', address=address)
         self.mncp = municipality
         self.dept = department
@@ -94,7 +87,6 @@ class VagueDomesticLocation(Location):
     @staticmethod
     def deserialize(o):
         v = o['direccion']
-        distrito 
         country = v.get('codPais')
         addr = None
         if o != None:
@@ -106,7 +98,7 @@ class VagueDomesticLocation(Location):
         s = getattr(DTEValueReverse, DTECat.DEP.name + '_' + v['departamento'])
         department = getattr(DTEValue, s.value)
 
-        return VagueDomesticLocation.new(municipality, department, address=addr)
+        return VagueDomesticLocation(municipality, department, address=addr)
 
 
     def __str__(self):
@@ -218,4 +210,23 @@ def location_from_config(cfg, domestic=True):
                 cfg.get('LOCATION_COUNTRY'),
                 address=cfg.get('LOCATION_ADDRESS'),
                     )
+    return loc
+
+
+def location_deserialize(o, validation_type=ValidationType.LATEST):
+    loc = None
+    v = o.get('direccion')
+    if v != None:
+        if v['departamento'] != '00':
+            if v.get('distrito') == None:
+                try:
+                    loc = VagueDomesticLocation.deserialize(o)
+                except Exception as e:
+                    logg.debug('not even vague, default to just address: {}'.format(e))
+                    loc = Location.deserialize(o)
+
+            else:
+                loc = DomesticLocation.deserialize(o)
+        else:
+            loc = Location.deserialize(o, validation_type=validation_type)
     return loc

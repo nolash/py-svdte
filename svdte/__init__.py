@@ -20,3 +20,6 @@ def version_string():
         if VERSION_REVISION:
             s += '.' + str(VERSION_REVISION)
     return s
+
+
+from .schema import ValidationType
