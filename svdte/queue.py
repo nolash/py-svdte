@@ -98,7 +98,7 @@ class ProcessingQueue:
             r = item.export()
             logg.debug('after sign export {}'.format(r))
             self.states.replace(k, r)
-            self.states.next(k)
+            self.states.move(k, self.states.SUBMIT)
         return self.__submit(item)
 
 
@@ -116,7 +116,7 @@ class ProcessingQueue:
             r = item.export()
             logg.debug('after submit export {}'.format(r))
             self.states.replace(k, r)
-            self.states.next(k)
+            self.states.move(k, self.states.RCPT)
         return self.__copies(item)
 
 

@@ -427,6 +427,22 @@ class DTE(RunningTotal, Exportable):
         dt = datetime.datetime.fromisoformat('{}T{}'.format(o['identificacion']['fecEmi'], o['identificacion']['horEmi']))
 
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
+        
+        v = getattr(DTEValueReverse, DTECat.ENV.name + '_' + o['identificacion']['ambiente'])
+        r.set(getattr(DTEValue, v.value)) #getattr(DTEValue, v))
+
+        k = DTECat.MODEL.name + '_' + str(o['identificacion']['tipoModelo'])
+        v = getattr(DTEValueReverse, k)
+        r.set(getattr(DTEValue, v.value))
+
+        k = DTECat.TRANSMIT.name + '_' + str(o['identificacion']['tipoModelo'])
+        v = getattr(DTEValueReverse, k)
+        r.set(getattr(DTEValue, v.value))
+
+        k = DTECat.COND.name + '_' + str(o['resumen']['condicionOperacion'])
+        v = getattr(DTEValueReverse, k)
+        r.set(getattr(DTEValue, v.value))
+
 
         for v in o['cuerpoDocumento']:
             ln = DTELine.deserialize(v, typ)
