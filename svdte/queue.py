@@ -13,7 +13,10 @@ logg = logging.getLogger('queue')
 # TODO: general, move paths to cfg
 class ProcessingQueue:
 
-    def __init__(self, path, cfg, signer, submitter=None, copier=None, store_factory=None, store_events=True, trace=False):
+    def __init__(self, cfg, signer, submitter=None, copier=None, store_factory=None, store_events=True, trace=False):
+        if cfg.get('QUEUE_TYPE').casefold() != 'fs':
+            raise NotImplementedError('Only filesystem store is supported')
+        path = cfg.get('QUEUE_BASE')
         self.store_factory = None
         if store_factory == None:
             self.store_factory = SimpleFileStoreFactory(path).add

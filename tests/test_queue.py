@@ -57,6 +57,7 @@ class TestQueue(unittest.TestCase):
         self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         self.path = tempfile.mkdtemp()
         self.cfg = load_config(config_path)
+        self.cfg.add(self.path, 'QUEUE_BASE', exists_ok=True)
 
     
     def tearDown(self):
@@ -66,7 +67,7 @@ class TestQueue(unittest.TestCase):
 
     def test_queue_new(self):
         signer = MockSigner()
-        q = ProcessingQueue(self.path, self.cfg, signer)
+        q = ProcessingQueue(self.cfg, signer)
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -81,7 +82,7 @@ class TestQueue(unittest.TestCase):
     def test_queue_submit(self):
         signer = MockSigner()
         submitter = MockSubmitter()
-        q = ProcessingQueue(self.path, self.cfg, signer, submitter=submitter)
+        q = ProcessingQueue(self.cfg, signer, submitter=submitter)
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -96,7 +97,7 @@ class TestQueue(unittest.TestCase):
     def test_queue_signfail(self):
         signer = MockSigner()
         submitter = MockFailSubmitter()
-        q = ProcessingQueue(self.path, self.cfg, signer, submitter=submitter)
+        q = ProcessingQueue(self.cfg, signer, submitter=submitter)
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -111,7 +112,7 @@ class TestQueue(unittest.TestCase):
     def test_queue_submitfail(self):
         signer = MockFailSigner()
         submitter = MockSubmitter()
-        q = ProcessingQueue(self.path, self.cfg, signer, submitter=submitter)
+        q = ProcessingQueue(self.cfg, signer, submitter=submitter)
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -126,7 +127,7 @@ class TestQueue(unittest.TestCase):
     def test_queue_resume(self):
         signer = MockFailSigner()
         submitter = MockSubmitter()
-        q = ProcessingQueue(self.path, self.cfg, signer, submitter=submitter)
+        q = ProcessingQueue(self.cfg, signer, submitter=submitter)
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -140,7 +141,7 @@ class TestQueue(unittest.TestCase):
 
         submitter = MockSubmitter()
         signer = MockSigner()
-        q = ProcessingQueue(self.path, self.cfg, signer, submitter=submitter)
+        q = ProcessingQueue(self.cfg, signer, submitter=submitter)
         q.resume(uu)
 
 
