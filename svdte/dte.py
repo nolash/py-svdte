@@ -445,7 +445,7 @@ class DTE(RunningTotal, Exportable):
         return r
 
 
-    def serialize(self):
+    def serialize(self, include_certifications=False):
         """!Create a dict object mapped to the payment part of the json-schema of the DTE.
 
         This will call :meth:serialize on all serializable objects set on the DTE asset, including instances of `Entity`, `Tax` and `DTEPayment`.
@@ -551,6 +551,8 @@ class DTE(RunningTotal, Exportable):
                 },
         ]
 
+        if include_certifications:
+            o = self.__apply_sign_and_seal(o)
         return o
 
 

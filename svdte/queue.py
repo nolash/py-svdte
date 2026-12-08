@@ -20,19 +20,22 @@ class ProcessingQueue:
         else:
             self.store_factory = store_factory(path)
         self.states = PersistedState(self.store_factory, 8, default_state='new', event_callback=self.apply_event)
-        self.states.add('signed')
+        self.states.add('sign')
         self.states.add('submit')
-        self.states.add('account')
-        self.states.add('recipient')
+        self.states.add('rcpt')
+        self.states.add('aux')
         self.states.add('done')
-        self.states.add('rejected')
-        self.states.add('deferred')
-        self.states.alias('waitsubmit', self.states.DEFERRED | self.states.SUBMIT)
-        self.states.alias('failsubmit', self.states.REJECTED | self.states.SUBMIT)
-        self.states.alias('waitrcpt', self.states.DEFERRED | self.states.RECIPIENT)
-        self.states.alias('failrcpt', self.states.REJECTED | self.states.RECIPIENT)
-        self.states.alias('waitaccount', self.states.DEFERRED | self.states.ACCOUNT)
-        self.states.alias('failaccount', self.states.REJECTED | self.states.ACCOUNT)
+        self.states.add('defer')
+        self.states.add('retry')
+        self.states.alias('failsign', self.states.DEFER | self.states.SIGN)
+        self.states.alias('retrysign', self.states.RETRY | self.states.SIGN)
+        self.states.alias('failsubmit', self.states.DEFER | self.states.SUBMIT)
+        self.states.alias('retrysubmit', self.states.RETRY | self.states.SUBMIT)
+        self.states.alias('failrcpt', self.states.DEFER | self.states.RCPT)
+        self.states.alias('retryrcpt', self.states.RETRY | self.states.RCPT)
+        self.states.alias('failaux', self.states.DEFER | self.states.AUX)
+        self.states.alias('retryaux', self.states.RETRY | self.states.AUX)
+        self.states.sync()
         self.trace = trace
         self.cfg = cfg
         self.cur = None
@@ -59,25 +62,77 @@ class ProcessingQueue:
         self.__sign(item)
 
 
+    def resume(self, uu):
+        k = self.states.state(uu)
+        v = self.states.match(k)
+        if k == self.states.DONE:
+            return False
+
+        fn = None
+        if k == self.states.FAILSIGN or k == self.states.NEW:
+            fn = self.__sign
+        elif k == self.states.FAILSUBMIT or k == self.states.SIGN:
+            fn = self.__submit
+        elif k == self.states.FAILRCPT or k == self.states.SUBMIT:
+            fn = self.__copies
+        elif k == self.states.FAILAUX or k == self.states.RCPT:
+            fn = self.__aux
+        else:
+            raise AttributeError('invalid resume state: ' + self.states.name(k))
+        if 'DEFER' in v[1]:
+            self.states.change(uu, self.states.RETRY, self.states.DEFER)
+        s = self.states.get(uu)
+        o = QueueItem.imprt(s)
+        return fn(o)
+
+
     def __sign(self, item):
         k = item.get_uu()
         pw = self.cfg.get('SIGN_PASSPHRASE')
-        if self.signer.sign(item.get_dte(), pw):
-            v = item.export()
-            self.states.replace(k, v)
+        v = self.signer.sign(item.get_dte(), pw)
+        if v == None:
+            self.states.move(k, self.states.FAILSIGN)
+            return False
+        else:
+            item.set_sign(v)
+            r = item.export()
+            logg.debug('after sign export {}'.format(r))
+            self.states.replace(k, r)
             self.states.next(k)
-        self.__submit(item)
+        return self.__submit(item)
 
 
     def __submit(self, item):
-        self.__copies(item)
+        if self.submitter == None:
+            return False
+        k = item.get_uu()
+        pw = self.cfg.get('SUBMIT_PASSPHRASE')
+        v = self.submitter.put_signed(item.get_dte(), pw)
+        if v == None:
+            self.states.move(k, self.states.FAILSUBMIT)
+            return False
+        else:
+            item.set_submit(v)
+            r = item.export()
+            logg.debug('after submit export {}'.format(r))
+            self.states.replace(k, r)
+            self.states.next(k)
+        return self.__copies(item)
 
 
     def __copies(self, item):
-        pass
+        return False
+
+
+    def __aux(self, item):
+        return False
 
 
 class QueueItem:
+
+    
+    initial_backoff_ms = 500
+    max_backoff_ms = 60000
 
     def __init__(self, dte):
         # verify dte schema and serialize
@@ -91,6 +146,10 @@ class QueueItem:
         self.sign = None
         self.seal = None
         self.copies = []
+        self.dtnext = None
+        self.fails = 0
+        self.set_sign = self.dte.set_sign
+        self.set_submit = self.dte.set_seal
 
 
     def get_dte(self):
@@ -102,12 +161,22 @@ class QueueItem:
         return self.k
 
 
+    @staticmethod
+    def deserialize(o):
+        dte = DTE.deserialize(o['dte'])
+        r = QueueItem(dte)
+        r.eml = o['rcpt_email']
+        for v in o['copies']:
+            r.append(self.copies, v)
+        for v in o['trace']:
+            r.append(self.ev, v)
+        return r
+
+
     def serialize(self):
         o = {
-                'dte': self.dte.serialize(),
+                'dte': self.dte.serialize(include_certifications=True),
                 'rcpt_email': self.eml,
-                'signature': self.sign,
-                'seal': self.seal,
                 'copies': self.copies,
                 'last_error': self.get_last_err(),
                 'trace': self.ev,
@@ -120,6 +189,12 @@ class QueueItem:
         if l > 0:
             return self.ev[l-1]
         return None
+
+    
+    @staticmethod
+    def imprt(s):
+        o = json.loads(s)
+        return QueueItem.deserialize(o)
 
 
     def export(self):

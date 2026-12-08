@@ -53,7 +53,7 @@ def main():
     else:
         r = signature
 
-    print (r)
+    print(r)
 
 if __name__ == '__main__':
     main()
