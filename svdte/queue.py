@@ -17,12 +17,12 @@ class ProcessingQueue:
         if cfg.get('QUEUE_TYPE').casefold() != 'fs':
             raise NotImplementedError('Only filesystem store is supported')
         path = cfg.get('QUEUE_BASE')
-        self.store_factory = None
-        if store_factory == None:
-            self.store_factory = SimpleFileStoreFactory(path).add
+        self.factory = None
+        if factory == None:
+            self.factory = SimpleFileStoreFactory(path).add
         else:
-            self.store_factory = store_factory(path)
-        self.states = PersistedState(self.store_factory, 8, default_state='new', event_callback=self.apply_event)
+            self.factory = store_factory(path)
+        self.states = PersistedState(self.factory, 8, default_state='new', event_callback=self.apply_event)
         self.states.add('sign')
         self.states.add('submit')
         self.states.add('rcpt')

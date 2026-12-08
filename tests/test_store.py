@@ -13,7 +13,8 @@ logg = logging.getLogger()
 class TestExporter():
 
     def export(self):
-        return b'\x05\x06'
+        return "foobar"
+
 
 class TestDb(unittest.TestCase):
 
