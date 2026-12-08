@@ -276,13 +276,20 @@ class DTE(RunningTotal, Exportable):
         self.v = []
         for i in range(fieldcount):
             self.v.append(None)
-        doc = typ
-        self.v[int(DTECat.DOC.value)] = doc.value[1]
-        self.v[int(DTECat.GEN.value)] = DTEValue.GEN_ELECTRONIC.value[1]
-        #self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
-
         k = typ.name.replace(DTECat.DOC.name + '_', '')
         self.k = fields[k]
+        doc = typ
+        # sane defaults
+        #self.set(typ)
+        self.v[int(DTECat.DOC.value)] = doc.value[1]
+        self.set(DTEValue.GEN_ELECTRONIC)
+        self.set(DTEValue.ENV_PROD)
+        self.set(DTEValue.MODEL_PRIMARY)
+        self.set(DTEValue.TRANSMIT_NORMAL)
+        self.set(DTEValue.COND_SETTLED)
+
+        #self.v[int(DTECat.EST.value)] = DTEValue.EST_HEAD.value[1]
+
         self.dt = dt
         self.emit = emitter
         self.rcpt = recipient
@@ -429,19 +436,19 @@ class DTE(RunningTotal, Exportable):
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
         
         v = getattr(DTEValueReverse, DTECat.ENV.name + '_' + o['identificacion']['ambiente'])
-        r.set(getattr(DTEValue, v.value)) #getattr(DTEValue, v))
+        r.set(getattr(DTEValue, v.value), replace=True) #getattr(DTEValue, v))
 
         k = DTECat.MODEL.name + '_' + str(o['identificacion']['tipoModelo'])
         v = getattr(DTEValueReverse, k)
-        r.set(getattr(DTEValue, v.value))
+        r.set(getattr(DTEValue, v.value), replace=True)
 
         k = DTECat.TRANSMIT.name + '_' + str(o['identificacion']['tipoModelo'])
         v = getattr(DTEValueReverse, k)
-        r.set(getattr(DTEValue, v.value))
+        r.set(getattr(DTEValue, v.value), replace=True)
 
         k = DTECat.COND.name + '_' + str(o['resumen']['condicionOperacion'])
         v = getattr(DTEValueReverse, k)
-        r.set(getattr(DTEValue, v.value))
+        r.set(getattr(DTEValue, v.value), replace=True)
 
 
         for v in o['cuerpoDocumento']:

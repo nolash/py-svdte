@@ -21,12 +21,7 @@ def main():
         logg.setLevel(logging.DEBUG)
 
     o = DTE.imprt_file(args.json_file)
-    # TODO: same as set in create, needs to be read from file (and config for create)
-    o.set(DTEValue.ENV_PROD)
-    o.set(DTEValue.MODEL_PRIMARY)
-    o.set(DTEValue.TRANSMIT_NORMAL)
-    o.set(DTEValue.COND_SETTLED)
-
+    
     if args.s:
         v = DTESeal.imprt(args.s)
         v.apply(o)

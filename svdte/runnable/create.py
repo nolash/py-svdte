@@ -120,12 +120,6 @@ def main():
     if len(comment) > 0:
         o.set_comment(comment)
 
-    # TODO: sane defaults, but needs to be set in config
-    o.set(DTEValue.ENV_PROD)
-    o.set(DTEValue.MODEL_PRIMARY)
-    o.set(DTEValue.TRANSMIT_NORMAL)
-    o.set(DTEValue.COND_SETTLED)
-
     r = None
     if args.d:
         r = o.export_dir(args.d)

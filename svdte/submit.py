@@ -47,10 +47,10 @@ class Submitter:
 
 
     def auth(self, pw=None):
-        url = urllib.parse.urlunparse(('https', self.host, self.auth_path, None, None, None,))
-        logg.debug('auth url' + url)
         if pw == None:
             pw = self.ctx.get_cfg('SUBMIT_PASSPHRASE')
+        url = urllib.parse.urlunparse(('https', self.host, self.auth_path, None, None, None,))
+        logg.debug('auth url' + url)
         param = urllib.parse.urlencode({
             'user': self.ctx.nit(),
             'pwd': pw,
@@ -115,11 +115,7 @@ class Submitter:
         return r['selloRecibido']
 
 
-    def put_signed(self, dte, signedblob, pw_pk=None, pw_submit=None, submit_id=0):
-        if pw_pk == None:
-            pw_pk = self.ctx.get_cfg('SIGN_PASSPHRASE')
-        if pw_submit == None:
-            pw_submit = self.ctx.get_cfg('SUBMIT_PASSPHRASE')
+    def put_signed(self, dte, signedblob, pw=None, submit_id=0):
         token = self.__check_token(self.host)
         if token == None:
             token = self.auth(pw=pw)

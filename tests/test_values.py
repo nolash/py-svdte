@@ -26,22 +26,16 @@ class TestValues(unittest.TestCase):
 
     def test_validate(self):
         o = DTE(DTEValue.DOC_CCFE, self.emitter)
-        o.set(DTEValue.ENV_PROD)
         with self.assertRaises(ValueError):
             o.set(DTEValue.DONATE_MONEY)
         with self.assertRaises(PermissionError):
             o.set(DTEValue.ENV_TEST)
-        o.set(DTEValue.ENV_TEST, replace=True)
         o.set(DTEValue.ENV_TEST, replace=True)
 
 
     def test_export(self):
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        o.set(DTEValue.ENV_PROD)
-        o.set(DTEValue.MODEL_PRIMARY)
-        o.set(DTEValue.TRANSMIT_NORMAL)
-        o.set(DTEValue.COND_SETTLED)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)

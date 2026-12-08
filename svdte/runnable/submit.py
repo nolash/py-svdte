@@ -33,23 +33,19 @@ def main():
 
     ctx = Context.from_config_path(args.c)
     dte = DTE.imprt_file(args.json_file)
-    dte.set(DTEValue.ENV_PROD)
-    dte.set(DTEValue.MODEL_PRIMARY)
-    dte.set(DTEValue.TRANSMIT_NORMAL)
-    dte.set(DTEValue.COND_SETTLED)
-
+    
     o = SVFEApiSigner(ctx, args.host, args.port, ssl=args.ssl)
-    pw_pk = ctx.get_cfg('SIGN_PASSPHRASE')
-    if pw_pk == None:
-        pw_pk = input('signature passphrase: ')
-    pw = ctx.get_cfg('SUBMIT_PASSPHRASE')
+    pw = ctx.get_cfg('SIGN_PASSPHRASE')
     if pw == None:
-        pw = input('submission passphrase: ')
-    signature = o.sign(dte, pw_pk)
+        pw = input('signature passphrase: ')
+    signature = o.sign(dte, pw=pw)
 
     if args.submit:
+        pw = ctx.get_cfg('SUBMIT_PASSPHRASE')
+        if pw == None:
+            pw = input('submission passphrase: ')
         o = Submitter(ctx, env=DTEValue.ENV_PROD)
-        r = o.put_signed(dte, signature, pw_pk, pw_submit=pw, submit_id=args.submit_id)
+        r = o.put_signed(dte, signature, pw=pw, submit_id=args.submit_id)
     else:
         r = signature
 
