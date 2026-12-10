@@ -46,7 +46,7 @@ class Location:
                 }
 
     @staticmethod
-    def deserialize(o):
+    def deserialize(o, validation_type=None):
         v = o.get('direccion')
         country = v.get('codPais')
         addr = None
