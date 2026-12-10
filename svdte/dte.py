@@ -352,7 +352,7 @@ class DTE(RunningTotal, Exportable, Importable):
         return self.rcpt
 
 
-    def get_ctrl(self):
+    def get_ctrl(self, compressed=False):
         """!Return the *Número de Control* of the DTE asset.
 
         Sets the first character of the third group to value corresponding to the :py:enum:`svdte.dte.DTECat.EST` value set.
@@ -362,6 +362,9 @@ class DTE(RunningTotal, Exportable, Importable):
         """
         doc = int(self.v[int(DTECat.DOC.value)])
         suffix = self.emit.get_ctrl_suffix()
+
+        if compressed:
+            return '{:02d}{}'.format(doc, suffix)
 
         return 'DTE-{:02d}-{}'.format(doc, suffix)
 

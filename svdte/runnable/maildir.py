@@ -34,32 +34,32 @@ def prepare_dir(base, session_id=None):
     os.makedirs(dp, exist_ok=False)
     dp = os.path.join(base, uu, 'pass')
     os.makedirs(dp, exist_ok=False)
-    dp = os.path.join(base, uu, 'ref')
-    os.makedirs(dp, exist_ok=False)
     dp = os.path.join(base, uu, 'dup')
     os.makedirs(dp, exist_ok=False)
     dp = os.path.join(base, uu, 'attach')
     os.makedirs(dp, exist_ok=False)
-    return os.path.join(base, uu)
+    dp = os.path.join(base, 'ref')
+    os.makedirs(dp, exist_ok=True)
+    return (os.path.join(base, uu), uu,)
 
 
-def process_mail_feed(f, odp):
+def process_mail_feed(f, odp, session_id=None):
     parser = email.parser.FeedParser()
     for v in f:
         if len(v) == 0:
             break
         parser.feed(v)
     o = parser.close()
-    process_mail(o, odp)
+    process_mail(o, odp, session_id=session_id)
 
 
-def process_mail_io(f, odp):
+def process_mail_io(f, odp, session_id=None):
     parser = email.parser.BytesParser()
     o = parser.parse(f)
-    process_mail(o, odp)
+    process_mail(o, odp, session_id=session_id)
 
 
-def process_mail(msg, odp):
+def process_mail(msg, odp, session_id=None):
     st = 0
     logg.debug('process mail from {} subject {}'.format(msg.get('From'), msg.get('Subject')))
     if not msg.is_multipart():
@@ -233,8 +233,10 @@ def process_mail(msg, odp):
             f.write(s)
             f.close()
         if not dup:
-            fp_src = os.path.join(odp, 'ref', dte.get_uu() + '.json')
-            fp = os.path.join('..', dn, slug + '.json')
+            emit = dte.get_emitter()
+            fn_src = '{}-{}-{}.json'.format(dte.get_uu(), emit.get_tax_number(), dte.get_ctrl(compressed=True))
+            fp_src = os.path.join(odp, '..', 'ref', fn_src)
+            fp = os.path.join('..', session_id, dn, slug + '.json')
             os.symlink(fp, fp_src)
 
     if st & (ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE):
@@ -259,12 +261,12 @@ def main():
         logg.setLevel(logging.DEBUG)
 
     dp = os.path.expanduser(args.maildir)
-    odp = prepare_dir(args.d)
+    (odp, session_id) = prepare_dir(args.d, session_id=args.session_id)
 
     for fn in os.listdir(dp):
         fp = os.path.join(dp, fn)
         f = open(fp, 'rb')
-        process_mail_io(f, odp)
+        process_mail_io(f, odp, session_id=session_id)
         f.close()
 
 
