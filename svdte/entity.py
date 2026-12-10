@@ -24,7 +24,7 @@ class Division(enum.Enum):
     MAIN = 1
 
 
-def normalize_taxnumber(v):
+def normalize_tax_number(v):
     """!Strip tax number (NIT) of non-numeric parts, and validate the value.
 
     @param v Tax number
@@ -37,7 +37,7 @@ def normalize_taxnumber(v):
     return r
 
 
-def normalize_registrynumber(v):
+def normalize_registry_number(v):
     """!Strip tax number (NIT) of non-numeric parts, and validate the value.
 
     @param v Tax number
@@ -269,9 +269,9 @@ class TaxEntity(Entity):
         super(TaxEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), location=kwargs.get('location'), ident=kwargs.get('ident'), label=kwargs.get('label'))
         self.taxable = True
         v = kwargs['registry_number']
-        self.nrc = normalize_registrynumber(v)
+        self.nrc = normalize_registry_number(v)
         v = kwargs['tax_number']
-        self.nit = normalize_taxnumber(v)
+        self.nit = normalize_tax_number(v)
         self.loc = kwargs['location']
         self.act = kwargs['activity']
         if not isinstance(self.act, list):
@@ -280,6 +280,10 @@ class TaxEntity(Entity):
 
 
     def get_nit(self):
+        return self.nit
+
+
+    def get_tax_number(self):
         return self.nit
 
 

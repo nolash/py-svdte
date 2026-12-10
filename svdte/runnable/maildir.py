@@ -24,8 +24,10 @@ ST_MAIL_GUESS = 1 << 7
 ST_MAIL_PDF = 1 << 8
 
 
-def prepare_dir(base):
-    uu = str(uuid.uuid4())
+def prepare_dir(base, session_id=None):
+    uu = session_id
+    if uu == None:
+        uu = str(uuid.uuid4())
     dp = os.path.join(base, uu, 'latest')
     os.makedirs(dp, exist_ok=False)
     dp = os.path.join(base, uu, 'legacy')
@@ -246,6 +248,7 @@ def process_mail(msg, odp):
 def main():
     argp = argparse.ArgumentParser()
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
+    argp.add_argument('--session-id', dest='session_id', type=str, default=str(uuid.uuid4()), help='Parsing session id')
     argp.add_argument('-d', type=str, help='Output dir')
     argp.add_argument('maildir', type=str, help='maildir to process')
     args = argp.parse_args()

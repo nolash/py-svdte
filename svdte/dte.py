@@ -3,6 +3,7 @@ import os
 import enum
 import datetime
 import uuid
+import zoneinfo
 
 import num2words
 
@@ -12,6 +13,8 @@ from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
 from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
 from . import version_string
+
+tz = zoneinfo.ZoneInfo('America/El_Salvador')
 
 
 class DTEPayment:
@@ -321,7 +324,8 @@ class DTE(RunningTotal, Exportable, Importable):
         if dt == None:
             if self.dt != None:
                 return False
-            dt = datetime.datetime.now(datetime.timezone.utc)
+            #dt = datetime.datetime.now(datetime.timezone.utc)
+            dt = datetime.datetime.now(tz)
         if self.dt != None:
             raise AttributeError('date already set')
         self.dt = dt

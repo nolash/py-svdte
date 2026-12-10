@@ -15,6 +15,7 @@ class RunningTotal:
         self.gross = 0.0
         self.net = 0.0
         self.taxes = {}
+        self.tax = 0.0
 
 
     def __register_tax(self, tax):
@@ -49,6 +50,14 @@ class RunningTotal:
         return self.tax
 
 
+    def get_tax_typ(self, typ):
+        r = None
+        for k in self.taxes.keys():
+            if typ == k.get_type():
+                r = k
+        return r
+
+
     def apply(self, v, taxes=[], deduct=True):
         """!Apply a value to the running total and tax calculation.
 
@@ -81,5 +90,6 @@ class RunningTotal:
         else:
             gross = self.net + z_tax
             self.gross += gross
+        self.tax += z_tax
         return (net, z_tax,)
 

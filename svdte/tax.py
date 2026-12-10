@@ -38,6 +38,10 @@ class Tax:
         self.div = 1.0 + self.pct
 
 
+    def get_type(self):
+        return self.typ
+
+
     def get_total(self):
         """!Get tax running total.
 
