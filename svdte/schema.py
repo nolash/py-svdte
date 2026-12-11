@@ -68,7 +68,7 @@ def schema_validate(instance, schema, typ=ValidationType.LATEST):
         o(instance)
         return (instance, ValidationType.LATEST,)
     except fastjsonschema.exceptions.JsonSchemaValueException as e:
-        logg.error('schema fail: {}'.format(e))
+        logg.info('schema fail: {}'.format(e))
     if typ in [ValidationType.LEGACY, ValidationType.PASS]:
         return schema_validate_legacy(instance, typ=typ)
     raise ValueError('invalid JSON')

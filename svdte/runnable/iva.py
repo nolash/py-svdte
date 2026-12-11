@@ -204,7 +204,7 @@ def main():
         if os.path.isdir(fp):
             logg.debug('skip dir {}'.format(fp))
             continue
-        logg.debug('checking file {}'.format(fp))
+        logg.info('checking file {}'.format(fp))
         f = open(fp, 'rb')
         b = f.read()
         f.close()
@@ -215,8 +215,10 @@ def main():
         except UnicodeError:
             s = b.decode('latin1')
             logg.debug('latin1 decode ok')
-        r = process_json(s, adapter)
-
+        try:
+            r = process_json(s, adapter)
+        except Exception as e:
+            logg.error('gave up processing {}: {}'.format(fp, e)) 
         
 
 if __name__ == '__main__':

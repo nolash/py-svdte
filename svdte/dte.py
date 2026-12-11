@@ -364,6 +364,7 @@ class DTE(RunningTotal, Exportable, Importable):
         suffix = self.emit.get_ctrl_suffix()
 
         if compressed:
+            suffix = suffix.replace('-', '')
             return '{:02d}{}'.format(doc, suffix)
 
         return 'DTE-{:02d}-{}'.format(doc, suffix)
