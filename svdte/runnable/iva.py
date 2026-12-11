@@ -200,6 +200,8 @@ def main():
 
     dp = args.jsondir
     for fn in os.listdir(dp):
+        if fn[-5:] != '.json':
+            continue
         fp = os.path.join(dp, fn)
         if os.path.isdir(fp):
             logg.debug('skip dir {}'.format(fp))

@@ -217,6 +217,7 @@ def process_mail(msg, odp, session_id=None):
     if st & (ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE):
         fp = os.path.join(odp, dn, slug + '.json')
         dup = False
+        emit = dte.get_emitter()
         if os.path.exists(fp):
             logg.warning('duplicate file for {}'.format(slug))
             fp = os.path.join(odp, dn, slug + '.json-' + str(uuid.uuid4()))
@@ -233,11 +234,24 @@ def process_mail(msg, odp, session_id=None):
             f.write(s)
             f.close()
         if not dup:
-            emit = dte.get_emitter()
             fn_src = '{}-{}-{}.json'.format(dte.get_uu(), emit.get_tax_number(), dte.get_ctrl(compressed=True))
             fp_src = os.path.join(odp, '..', 'ref', fn_src)
             fp = os.path.join('..', session_id, dn, slug + '.json')
             os.symlink(fp, fp_src)
+
+        if st & ST_MAIL_PDF:
+            for i, v in enumerate(o_pdf):
+                fn_src = '{}-{}-{}.pdf'.format(dte.get_uu(), emit.get_tax_number(), dte.get_ctrl(compressed=True))
+                fp_src = os.path.join(odp, '..', 'ref', fn_src)
+                if not os.path.exists(fp_src):
+                    fn = '{}-{}.pdf'.format(slug, i)
+                    fp = os.path.join(odp, 'attach', fn)
+                    f = open(fp, 'wb')
+                    b = o_pdf[i][1]
+                    f.write(b)
+                    f.close()
+                    fp = os.path.join('..', session_id, 'attach', fn)
+                    os.symlink(fp, fp_src)
 
     if st & (ST_MAIL_JSON_VALID | ST_MAIL_JSON_ALIKE):
         m_fp = os.path.join(odp, 'addresses.txt')
