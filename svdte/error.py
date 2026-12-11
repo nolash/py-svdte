@@ -1,0 +1,2 @@
+class IrrelevantEntityError(Exception):
+    pass

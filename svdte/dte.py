@@ -247,6 +247,15 @@ class DTELine:
 
         return r
 
+    def __str__(self):
+        return '{}: {} {}x{}@{}={}'.format(
+                self.num,
+                self.desc,
+                self.qty,
+                self.unit.value[2],
+                self.cost,
+                self.total,
+                )
 
 
 class DTE(RunningTotal, Exportable, Importable):
@@ -266,7 +275,7 @@ class DTE(RunningTotal, Exportable, Importable):
     @note For now only CCFE and FE type DTEs have been tested.
     """
 
-    account_unit = 'USD'
+    account_unit_default = 'USD'
     """str: The unit of account used for the DTE object"""
 
     def __init__(self, typ, emitter, recipient=None, uu=None, dt=None):
@@ -302,6 +311,29 @@ class DTE(RunningTotal, Exportable, Importable):
         self.seal = None
         self.sign = None
         self.srctyp = None
+        self.account_unit = self.account_unit_default
+
+        # iterator
+        self.idx = -1
+
+
+    def __iter__(self):
+        self.idx = 0
+        return self
+
+
+    def __next__(self):
+        try:
+            v = self.lines[self.idx]
+        except IndexError:
+            self.idx = -1
+            raise StopIteration()
+        self.idx += 1
+        return v
+
+
+    def get_account_unit(self):
+        return self.account_unit
 
 
     def set_sign(self, sign):
