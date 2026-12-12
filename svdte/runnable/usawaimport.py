@@ -80,6 +80,9 @@ def main():
         except IrrelevantEntityError:
             logg.debug('neither side matches entity for file {} dte {}'.format(fp, o))
             continue
+        except FileExistsError:
+            logg.debug('already committed {} dte {}'.format(fp, o))
+            continue
         for asset in assets[o.get_uu()]:
             r.entry.attach(asset)
         print("file: " + fp)
