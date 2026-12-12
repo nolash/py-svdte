@@ -17,6 +17,12 @@ from . import version_string
 tz = zoneinfo.ZoneInfo('America/El_Salvador')
 
 
+class DTERole(enum.IntEnum):
+    FOREIGN = 0
+    EMITTER = 1
+    RECIPIENT = 2
+
+
 class DTEPayment:
     """!A payment object to include in a DTE asset.
 
@@ -116,6 +122,12 @@ class DTELine:
         return self.total
 
 
+    def get_description(self):
+        """!Return the textual description of this line.
+        """
+        return self.desc
+
+
     def add_tax(self, tax):
         """!Associate a tax object with this line.
         """
@@ -203,7 +215,7 @@ class DTELine:
     # TODO: incredibly, there is no tax detail in the jsons to correlate, so custom values would not work in deserialization.
     # TODO: from the line itself, there is no way to determine whether it is a fiscal object or not
     @staticmethod
-    def deserialize(o, typ=None):
+    def deserialize(o, typ=None, taxes=None):
     #def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
         k = getattr(DTEValueReverse, DTECat.UNIT.name + '_' + str(o['uniMedida']))
         unit = getattr(DTEValue, k.value)
@@ -240,7 +252,7 @@ class DTELine:
             for v in tributos:
                 k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
                 s = getattr(DTEValue, k.value)
-                tax = Tax(s)
+                tax = taxes.get(s)
                 r.add_tax(tax)
         else:
             r.add_tax(Tax(DTEValue.TAX_VAT))
@@ -248,7 +260,7 @@ class DTELine:
         return r
 
     def __str__(self):
-        return '{}: {} {}x{}@{}={}'.format(
+        return '{}: {} ({} x {} @ {} = {})'.format(
                 self.num,
                 self.desc,
                 self.qty,
@@ -506,7 +518,7 @@ class DTE(RunningTotal, Exportable, Importable):
 
 
         for v in o['cuerpoDocumento']:
-            ln = DTELine.deserialize(v, typ)
+            ln = DTELine.deserialize(v, typ, taxes=r.taxes)
             r.add_line(ln)
  
         for v in o['resumen']['pagos']:

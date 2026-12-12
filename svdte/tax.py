@@ -1,8 +1,11 @@
 """!Running totals and tax calculations.
 """
 import enum
+import logging
 
 from svdte.registry import DTEValue
+
+logg = logging.getLogger('tax')
 
 
 def trunc_precision(v, precision=2):
@@ -13,6 +16,52 @@ def trunc_precision(v, precision=2):
 class TaxBurden(enum.IntEnum):
     TAX_VAT    = 13
     TAX_TOURIST_ACCOM = 5
+
+
+class TaxHeap:
+
+    def __init__(self):
+        self.tax = {} # key to tax object
+        self.tax_r = {} # tax object to key
+        self.z = 0.0
+
+
+    def register(self, v):
+        if v == None:
+            raise ValueError('attempt register empty tax object')
+        typ = None
+        tax = None
+        other = None
+        if isinstance(v, DTEValue):
+            typ = v
+            tax = Tax(typ)
+        elif isinstance(v, Tax):
+            tax = v
+            typ = tax.typ
+        else:
+            raise ValueError('invalid tax object')
+        logg.debug('have tax {} {}'.format(tax, v))
+        v = self.tax.get(typ)
+        if v != None:
+            return v
+        #k = typ.value[1]
+        self.tax[typ] = tax
+        self.tax_r[tax] = typ
+        #self.taxes[tax] = k
+        #self.tax_typ_total[k] = 0.0
+        return tax
+
+
+    def get_typ(self, tax):
+        self.tax_r[tax]
+
+
+    def get_tax(self, typ):
+        return self.tax[typ]
+
+
+    def get_total(self, typ):
+        return self.tax[typ].get_total()
 
 
 class Tax:

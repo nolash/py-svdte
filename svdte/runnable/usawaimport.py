@@ -44,12 +44,17 @@ def main():
     adapter = UsawaAdapter(ctxl, ctxr)
     assets = {}
     for v in os.listdir(args.data_dir):
-        (ref, tax, ctrl) = from_imprtname(v)
+        r = from_imprtname(v)
+        if r == None:
+            continue
+        ref = r[0]
+        tax = r[1]
+        ctrl = r[2]
         v = os.path.realpath(os.path.join(args.data_dir, v))
         mime = mimetypes.guess_type(v)[0]
         (slug, ext) = os.path.splitext(v)
         f = open(v, 'rb')
-        asset = Asset.from_io(f, None, mimetype=mime, ref=ref, slug=slug)
+        asset = Asset.from_io(f, v, mimetype=mime, ref=ref, slug=slug)
         k = asset.get_digest()
         f.seek(0)
         v = f.read()

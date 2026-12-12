@@ -3,6 +3,7 @@
 import logging
 
 from svdte.registry import DTEValue
+from svdte.tax import Tax, TaxHeap
 
 logg = logging.getLogger('running')
 
@@ -14,16 +15,10 @@ class RunningTotal:
     def __init__(self):
         self.gross = 0.0
         self.net = 0.0
-        self.taxes = {}
+        self.taxes = TaxHeap()
+        #self.taxes = {}
         self.tax = 0.0
-
-
-    def __register_tax(self, tax):
-        if tax == None:
-            return
-        if self.taxes.get(tax) != None:
-            return
-        self.taxes[tax] = tax.typ.value[1]
+        #self.tax_typ_total = {}
 
 
     def get_gross(self):
@@ -51,11 +46,12 @@ class RunningTotal:
 
 
     def get_tax_typ(self, typ):
-        r = None
-        for k in self.taxes.keys():
-            if typ == k.get_type():
-                r = k
-        return r
+        return self.taxes.get_tax(typ)
+
+
+    def get_tax_for(self, typ):
+        o = self.taxes.get_tax(typ)
+        return o.get_total()
 
 
     def apply(self, v, taxes=[], deduct=True):
@@ -77,19 +73,23 @@ class RunningTotal:
             self.net += net
         z_tax = 0.0
         for o in taxes:
-            self.__register_tax(o)
+            #typ = self.__register_tax(o)
+            o = self.taxes.register(o)
             if deduct:
                 r = o.seize_from(gross)
             else:
                 r = o.pile_on(net)
             z_tax += r
-            logg.debug('apply tax {} of {} from {}'.format(o, r, gross))
         if deduct:
-            net = self.gross - z_tax
+            net = gross - z_tax
             self.net += net
+            logg.debug('apply tax {} of {} from gross {}'.format(o, r, gross))
+            logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
         else:
-            gross = self.net + z_tax
+            gross = net + z_tax
             self.gross += gross
+            logg.debug('apply tax {} of {} on net {}'.format(o, r, net))
+            logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
         self.tax += z_tax
         return (net, z_tax,)
 
