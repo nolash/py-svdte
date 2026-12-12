@@ -1,9 +1,12 @@
 import logging
 import argparse
 import os
+import io
+import mimetypes
 
 from usawa.config import load_config as load_config_usawa
 from usawa.context import UsawaContext
+from usawa.asset import Asset
 
 from svdte.dte import DTE
 from svdte.entity import SelfEntity
@@ -12,6 +15,7 @@ from svdte.config import load_config
 from svdte.adapter.usawa import UsawaAdapter
 from svdte.schema import ValidationType
 from svdte.error import IrrelevantEntityError
+from svdte.util import from_imprtname
 
 logging.basicConfig(level=logging.WARNING)
 logg = logging.getLogger()
@@ -38,8 +42,33 @@ def main():
     ctxr = UsawaContext(cfgr)
     ctxr.init(args=args)
     adapter = UsawaAdapter(ctxl, ctxr)
+    assets = {}
+    for v in os.listdir(args.data_dir):
+        (ref, tax, ctrl) = from_imprtname(v)
+        v = os.path.realpath(os.path.join(args.data_dir, v))
+        mime = mimetypes.guess_type(v)[0]
+        (slug, ext) = os.path.splitext(v)
+        f = open(v, 'rb')
+        asset = Asset.from_io(f, None, mimetype=mime, ref=ref, slug=slug)
+        k = asset.get_digest()
+        f.seek(0)
+        v = f.read()
+        f.close()
+        ctxr.resolver.put(k, v)
+        try:
+            ctxr.store.add_asset(asset)
+            logg.info('add pdf asset {} for ref {}'.format(asset, ref))
+        except FileExistsError:
+            logg.debug('skip storing existing asset {}'.format(asset))
+        if assets.get(ref) == None:
+            assets[ref] = []
+        assets[ref].append(asset)
+
     for v in os.listdir(args.data_dir):
         fp = os.path.join(args.data_dir, v)
+        asset_fp = os.path.basename(v)
+        asset_fp = os.path.join(args.data_dir, asset_fp + '.pdf')
+
         try:
             o = DTE.imprt_file(fp, validation_type=ValidationType.PASS)
         except Exception as e:
@@ -51,6 +80,8 @@ def main():
         except IrrelevantEntityError:
             logg.debug('neither side matches entity for file {} dte {}'.format(fp, o))
             continue
+        for asset in assets[o.get_uu()]:
+            r.entry.attach(asset)
         print("file: " + fp)
         print(r)
         r.start()

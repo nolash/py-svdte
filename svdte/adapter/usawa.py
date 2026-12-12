@@ -3,6 +3,7 @@ import logging
 from usawa import Entry, EntryPart, Asset
 from usawa.cli.entry import EntrySession
 from usawa.account import AccountType, Account
+from usawa.asset import Asset
 
 from svdte.registry import DTEValue
 from svdte.error import IrrelevantEntityError
@@ -51,7 +52,7 @@ class UsawaAdapter:
         lines = []
         for v in dte:
             lines.append(str(v))
-        o = EntrySession(self.ctxr, entry=ref, lines=lines, heading=heading, description=description, dt=dt, extref=extref, amount=dte.get_net())
+        o = EntrySession(self.ctxr, entry=ref, ref=ref, lines=lines, heading=heading, description=description, dt=dt, extref=extref, amount=dte.get_gross())
 
         if len(o.entry.credit) == 0:
             logg.debug('have entrysession {} unit {} tax {}'.format(o, unit, tax))
