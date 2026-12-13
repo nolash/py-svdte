@@ -1,3 +1,8 @@
+import zoneinfo
+
+from .schema import ValidationType
+
+
 VERSION = (0, 2, 0,)
 VERSION_PHASE = 'alpha'
 VERSION_REVISION = 1
@@ -21,5 +26,4 @@ def version_string():
             s += '.' + str(VERSION_REVISION)
     return s
 
-
-from .schema import ValidationType
+tz = zoneinfo.ZoneInfo('America/El_Salvador')

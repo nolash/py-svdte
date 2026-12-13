@@ -19,6 +19,9 @@ class StoreKey(enum.Enum):
     ENTITY = b'\x01'
     DTE = b'\x02'
     DTETYP = b'\x03'
+    DTESRCSELF = b'x\04'
+    DTESRCRCPT = b'x\05'
+    CTRL = b'\x06'
 
 
 class StoreType(enum.IntEnum):
