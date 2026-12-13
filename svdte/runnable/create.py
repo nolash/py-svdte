@@ -20,6 +20,7 @@ def main():
     argp.add_argument('-u', action='store_true', help='Unregistered recipient')
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
     argp.add_argument('-d', type=str, help='directory to write json result to')
+    argp.add_argument('--dry', actions='store_true', default=False, help='dry run, do not commit changes to store')
     argp.add_argument('-x', action="append", type=str, default=[], help='add tax type')
     argp.add_argument('--ask-units', dest='ask_units', action='store_true', help='Enable unit count selection')
     argp.add_argument('--sec', '--secondary', dest='sec', action="store_true", help='Book as secondary activity')
@@ -125,6 +126,10 @@ def main():
         r = o.export_dir(args.d)
     else:
         r = o.export()
+
+    if not args.dry:
+        o.commit()
+
     sys.stdout.write(r)
 
 

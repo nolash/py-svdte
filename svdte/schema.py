@@ -56,7 +56,7 @@ def schema_validate_legacy(instance, typ=ValidationType.LEGACY):
             break
     if not r:
         if typ == ValidationType.PASS:
-            logg.info('schema validation passthrough reached')
+            logg.debug('schema validation passthrough reached')
             return (instance, ValidationType.PASS,)
         raise ValueError('no suitable legacy schema found')
     return (instance, ValidationType.LEGACY,)
@@ -68,7 +68,7 @@ def schema_validate(instance, schema, typ=ValidationType.LATEST):
         o(instance)
         return (instance, ValidationType.LATEST,)
     except fastjsonschema.exceptions.JsonSchemaValueException as e:
-        logg.info('schema fail: {}'.format(e))
+        logg.debug('schema fail: {}'.format(e))
     if typ in [ValidationType.LEGACY, ValidationType.PASS]:
         return schema_validate_legacy(instance, typ=typ)
     raise ValueError('invalid JSON')

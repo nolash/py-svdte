@@ -3,6 +3,7 @@ import os
 import enum
 import datetime
 import uuid
+import logging
 
 import num2words
 
@@ -10,8 +11,10 @@ from .base import Exportable, Importable, ValidationType
 from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
-from .registry import logg, fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
+from .registry import fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
 from . import version_string, tz
+
+logg = logging.getLogger('dte')
 
 
 class DTERole(enum.IntEnum):
@@ -249,7 +252,7 @@ class DTELine:
             for v in tributos:
                 k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
                 s = getattr(DTEValue, k.value)
-                tax = taxes.get(s)
+                tax = taxes.get_typ(s)
                 r.add_tax(tax)
         else:
             r.add_tax(Tax(DTEValue.TAX_VAT))
@@ -674,7 +677,7 @@ class DTE(RunningTotal, Exportable, Importable):
         ln.set_sequence(i)
         self.apply(ln.get_total(), taxes=ln.get_taxes(), deduct=ln.deduct)
         self.lines.append(ln)
-        logg.info('applied seq {} to line {}'.format(i, ln))
+        logg.debug('applied seq {} to line {}'.format(i, ln))
 
 
     def add_payment(self, typ, value):

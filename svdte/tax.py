@@ -73,14 +73,17 @@ class TaxHeap:
 
 
     def get_typ(self, tax):
-        self.tax_r[tax]
+        tax = self.register(tax)
+        return self.tax_r[tax]
 
 
     def get_tax(self, typ):
+        self.register(typ)
         return self.tax[typ]
 
 
     def get_total(self, typ):
+        self.register(typ)
         return self.tax[typ].get_total()
 
 
