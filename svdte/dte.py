@@ -401,14 +401,17 @@ class DTE(RunningTotal, Exportable, Importable):
         @return Número de Control string
         @todo Enable full control of all the parts of the control string.
         """
-        doc = int(self.v[int(DTECat.DOC.value)])
-        suffix = self.emit.get_ctrl_suffix()
+        #doc = int(self.v[int(DTECat.DOC.value)])
+        ctrl = self.emit.get_ctrl_str(self.typ)
+        #suffix = self.emit.get_ctrl_suffix()
 
         if compressed:
-            suffix = suffix.replace('-', '')
-            return '{:02d}{}'.format(doc, suffix)
-
-        return 'DTE-{:02d}-{}'.format(doc, suffix)
+            ctrl = ctrl.replace('DTE-', '')
+            ctrl = ctrl.replace('-', '')
+            #suffix = suffix.replace('-', '')
+            #return '{:02d}{}'.format(doc, suffix)
+        #return 'DTE-{:02d}-{}'.format(doc, suffix)
+        return ctrl
 
 
     def get_uu(self):
@@ -588,7 +591,7 @@ class DTE(RunningTotal, Exportable, Importable):
         z_tax = {}
         tributos = []
         fiscal = is_fiscal(self.typ)
-        for k in self.taxes.keys():
+        for k in self.taxes:
             if fiscal:
                 tributos.append(k.serialize())
             logg.debug('have tax {}'.format(k))
@@ -640,6 +643,10 @@ class DTE(RunningTotal, Exportable, Importable):
         if include_certifications:
             o = self.__apply_sign_and_seal(o)
         return o
+
+
+    def commit(self):
+        self.emit.next(self.typ)
 
 
     def __apply_sign_and_seal(self, o):

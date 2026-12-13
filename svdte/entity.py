@@ -11,6 +11,7 @@ from svdte.ident import ident_from_config, ident_deserialize
 from svdte.act import activity_from_config, ActivityType, activity_deserialize
 from svdte.loc import location_from_config, location_deserialize
 from svdte.config import load_config
+from svdte.ctrl import to_ctrl_str
 
 re_taxnumber = re.compile('^[0-9]{9}[0-9]*$')
 re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
@@ -393,16 +394,30 @@ class SelfEntity(TaxEntity):
     def __init__(self, **kwargs):
         super(SelfEntity, self).__init__(**kwargs)
         self.est = DTEValue.EST_HEAD
-        self.est_no = 1
-        self.pos = 1
-        self.ctrl = 1
+        self.est_no = kwargs.get('eno')
+        if self.est_no == None:
+            self.est_no = 1
+        self.pos_no = kwargs.get('pno')
+        if self.pos_no == None:
+            self.pos_no = 1
+        self.ctrl = None
+        ctrl = kwargs.get('ctrl')
+        if ctrl != None:
+            self.ctrl = ctrl
 
 
-    def get_ctrl_suffix(self):
-        est = getattr(DTECtrl, 'EST' + self.est.value[1]).value
-        s = '{}{:03d}P{:03d}-{:015d}'.format(est, self.est_no, self.pos, self.ctrl)
-        return s
+    #def get_ctrl_suffix(self):
+    #    est = getattr(DTECtrl, 'EST' + self.est.value[1]).value
+    #    s = '{}{:03d}P{:03d}-{:015d}'.format(est, self.est_no, self.pos, self.ctrl)
+    #    return s
+    def next_ctrl(self, doc):
+        self.ctrl.next_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
+
+    def get_ctrl_str(self, doc, v=1):
+        if self.ctrl == None:
+            return to_ctrl_str(doc, self.est, self.est_no, self.pos_no, v)
+        return self.ctrl.get_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
     def serialize(self):
         """!@see \ref base::Exportable.serialize

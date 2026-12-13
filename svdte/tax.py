@@ -24,6 +24,26 @@ class TaxHeap:
         self.tax = {} # key to tax object
         self.tax_r = {} # tax object to key
         self.z = 0.0
+        #self.idx = -1
+        #self.it = []
+
+
+    def __iter__(self):
+        self.idx = 0
+        self.it = list(self.tax_r.keys())
+        return self
+
+
+    def __next__(self):
+        v = None
+        try:
+            v = self.it[self.idx]
+        except IndexError:
+            self.idx = -1
+            self.it = None
+            raise StopIteration()
+        self.idx += 1
+        return v
 
 
     def register(self, v):

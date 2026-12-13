@@ -83,13 +83,13 @@ class RunningTotal:
         if deduct:
             net = gross - z_tax
             self.net += net
-            logg.debug('apply tax {} of {} from gross {}'.format(o, r, gross))
-            logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
+            #logg.debug('apply tax {} of {} from gross {}'.format(o, r, gross))
+            #logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
         else:
             gross = net + z_tax
             self.gross += gross
-            logg.debug('apply tax {} of {} on net {}'.format(o, r, net))
-            logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
+            #logg.debug('apply tax {} of {} on net {}'.format(o, r, net))
+            #logg.debug('running net {} gross {}'.format(o, self.net, self.gross))
         self.tax += z_tax
         return (net, z_tax,)
 
