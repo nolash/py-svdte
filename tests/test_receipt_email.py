@@ -30,6 +30,7 @@ class TestRcptEmail(unittest.TestCase):
         self.rcpt = ReceiptEmail(self.cfg)
 
 
+    @unittest.skipUnless(bool(os.environ.get('SMTPTEST')), 'requires smtp server')
     def test_connect(self):
         recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
