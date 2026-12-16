@@ -9,8 +9,7 @@ logg = logging.getLogger('running')
 
 
 class RunningTotal:
-    """!Embedded in @ref svdte::dte::dte::DTE to track the running total of added lines.
-
+    """!Embedded in `svdte.dte.DTE` to track the running total of added lines.
     """
     def __init__(self):
         self.gross = 0.0
@@ -46,10 +45,20 @@ class RunningTotal:
 
 
     def get_tax_typ(self, typ):
-        return self.taxes.get_tax(typ)
+        """!Get tax object specified by given type.
 
+        @param typ Tax type as `svdte.dte.DTEValue` of type `svdte.dte.DTECat`. 
+        @return `svdte.tax.Tax` 
+        """
+        return self.taxes.get_tax(typ)
+        
 
     def get_tax_for(self, typ):
+        """!Get tax running total for given type.
+
+        @param typ Tax type as `svdte.dte.DTEValue` of type `svdte.dte.DTECat`. 
+        @return Total as float
+        """
         o = self.taxes.get_tax(typ)
         return o.get_total()
 
@@ -61,6 +70,7 @@ class RunningTotal:
 
         @param v Float value to apply.
         @param taxes Array of tax objects to apply splits for.
+        @param deduct If true, value is considered gross and tax will be deducted from it. Otherwise, it is considered net, and will be added to it.
         @return The net value aswell as the tax split of the value given, respectively as `tuple(float, float)`
         """
         gross = 0.0

@@ -1,3 +1,5 @@
+"""!Base classes for validation and serializations.
+"""
 import os
 import json
 import logging
@@ -17,6 +19,8 @@ data_path = os.path.join(script_path, 'data')
 
 
 class ValidBase:
+    """!Schema and values validation base class.
+    """
 
     def validate(self, o, validation_type=False):
         """!Validate the serialized value against the JSON schema corresponding to the type of the DTE asset inheriting this class.
@@ -46,7 +50,7 @@ class Exportable(ValidBase):
     def get_type(self):
         """!Abstract method for getting type of DTE asset.
 
-        Value returned depends on the inherited class.
+        @return Value returned depends on the inherited class.
         """
         raise NotImplementedError()
 
@@ -122,6 +126,8 @@ class Exportable(ValidBase):
 
 
 class Importable(ValidBase):
+    """!JSON imports base class.
+    """
 
     # TODO: this may belong in the DTE class, since we are inspecting fields directly
     @classmethod
@@ -148,18 +154,36 @@ class Importable(ValidBase):
 
     @classmethod
     def imprt(clas, s, validation_type=ValidationType.LATEST):
+        """!Base class method to instantiate object from JSON string data. 
+
+        @param s JSON string.
+        @param validation_type Which schemas to allow for DTE JSON dict validation.
+        @return Depends on implementing class.
+        """
         o = json.loads(s)
         return clas.__process_import(o, validation_type=validation_type)
         
 
     @classmethod
     def imprt_io(clas, w, validation_type=ValidationType.LATEST):
+        """!Base class method to instantiate object from `io.Reader`.
+
+        @param w `io.Reader` to read data from.
+        @param validation_type Which schemas to allow for DTE JSON dict validation.
+        @return Depends on implementing class.
+        """
         o = json.load(w)
         return clas.__process_import(o, validation_type=validation_type)
         
 
     @classmethod
     def imprt_file(clas, filename, validation_type=ValidationType.LATEST):
+        """!Base class method to instantiate object from JSON file.
+
+        @param filename Filename of JSON file.
+        @param validation_type Which schemas to allow for DTE JSON dict validation.
+        @return Depends on implementing class.
+        """
         f = open(filename, 'r')
         o = json.load(f)
         f.close()
@@ -168,6 +192,10 @@ class Importable(ValidBase):
 
     @staticmethod
     def fingerprint(data):
+        """!Determine whether the provided data is a DTE asset.
+
+        @return None of not, "Código de Generación" if yes.
+        """
         try:
             if isinstance(data, bytes):
                 try:

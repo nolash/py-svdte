@@ -1,3 +1,5 @@
+"""!Translation handling.
+"""
 import os
 import gettext
 

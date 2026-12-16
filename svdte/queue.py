@@ -1,3 +1,5 @@
+"""!Lifecycle handling of DTE creation, signing, submission and notification.
+"""
 import json
 import logging
 import datetime

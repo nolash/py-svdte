@@ -1,3 +1,5 @@
+"""!Top-level objects for creating, parsing and managing DTE assets.
+"""
 import json
 import os
 import enum
@@ -18,17 +20,22 @@ logg = logging.getLogger('dte')
 
 
 class DTERole(enum.IntEnum):
+    """!Helper enumeration to define context of clients handling imported DTE assets.
+    """
+
+    ## Client is neither receipient nor emitter.
     FOREIGN = 0
+    ## Client is emitter.
     EMITTER = 1
+    ## Client is recipient.
     RECIPIENT = 2
 
 
 class DTEPayment:
     """!A payment object to include in a DTE asset.
 
-    @param typ The form of payment, \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" with prefix \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.PAY"
+    @param typ The form of payment, `svdte.registry.DTEValue` with prefix `svdte.dte.DTECat.PAY`.
     @param value The float value of a payment.
-
     @see `DTE`
     """
     def __init__(self, typ, value):
@@ -38,11 +45,11 @@ class DTEPayment:
 
 
     def serialize(self):
-        """!Create a dict object mapped to the payment part of the json-schema of the DTE.
+        """!Create a dict object mapped to the payment part of the DTE JSON.
 
         @return Serialized payment as dict.
-        @see \ref base::Exportable
-        @note Called as part of \ref DTE.serialize "svdte.dte.DTE.serialize" and \ref base.Exportable.export "svdte.dte.DTE.export". For DTE serialization or JSON export it is not necessary to call this directly.
+        @see `svdte.base.Exportable`
+        @note Called as part of `DTE.serialize` `svdte.base.Exportable.export`. For DTE serialization or JSON export it is not necessary to call this directly.
         """
         o = {
                 "codigo": self.typ.value[1],
@@ -56,6 +63,13 @@ class DTEPayment:
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate a payment object from a DTE JSON dict.
+
+        Expects the graph under the `.resumen.pagos` key.
+
+        @param o DTE JSON dict.
+        @return Instantiated `DTEPayment` object.
+        """
         k = getattr(DTEValueReverse, DTECat.PAY.name + '_' + o['codigo'])
         typ = getattr(DTEValue, k.value)
         return DTEPayment(typ, float(o['montoPago']))
@@ -71,17 +85,19 @@ class DTELine:
 
     If fiscal is set to True, the VAT will be recorded as a tax credit (e.g. DTE asset `CCFE`). Otherwise, the VAT tax will be an opaque part of the total (e.g. DTE asset `FE`).
 
-    @param unitprice: The price of the unit defined in the line item, as float. 
+    @param unitprice The price of the unit defined in the line item, as float. 
     @param localcode The code the *emitter* uses to reference the product.
-    @param desc: Textual description of the line item.
-    @param quantity: The quantity of units in the line item. Defaults to 1.0.
-    @param unit: The type of unit in the line item; a \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.UNIT"
+    @param desc Textual description of the line item.
+    @param quantity The quantity of units in the line item. Defaults to 1.0.
+    @param unit The type of unit in the line item; a \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.UNIT"
     @param goods If True, the type of line item product is considered as "goods."
-    @param service: If True, the type of line item product is considered as "services."
-    @param fiscal: If False, the line is not a part of a fiscal invoice, and the serialization will generate an opaque value for VAT.
-
-    @see \ref svdte::dte::dte::DTE.add_line "svdte.dte.DTE.add_line"
-    @todo The "fiscal" VAT issue solution is a hack.
+    @param service If True, the type of line item product is considered as "services."
+    @param num The sequential number of the line in the containing `DTE`.
+    @param uu Local identifier for the payment line.
+    @param deduct If False, the value calculated for the line will be considered *net*, and taxes *added* from it. Default is True, for which value is considered *gross*, and tax will be *deducted*.
+    @param typ Document type of containing `DTE`; a `svdte.registry.DTEValue` with prefix `svdte.registry.DTECat.DOC`.
+    @see `svdte.dte.DTE.add_line`
+    @see `svdte.running.RunningTotal.apply`
     """
     def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, num=None, uu=None, deduct=True, typ=None):
         self.code = localcode
@@ -118,18 +134,24 @@ class DTELine:
 
     def get_total(self):
         """!Return the total net amount for this line.
+
+        @return total as float.
         """
         return self.total
 
 
     def get_description(self):
         """!Return the textual description of this line.
+
+        @return description string.
         """
         return self.desc
 
 
     def add_tax(self, tax):
         """!Associate a tax object with this line.
+
+        @param tax `svdte.tax.Tax` object to associate.
         """
         if tax not in self.taxes:
             self.taxes.append(tax)
@@ -137,17 +159,21 @@ class DTELine:
 
     def get_taxes(self):
         """!Return the list of tax objects associated with this line.
+
+        @return list of zero or more `svdte.tax.Tax`.
         """
         return self.taxes
 
 
     def set_sequence(self, v):
-        """!Set the numeric sequence number of the line
+        """!Set the numeric sequence number of the line.
+
+        Overwrites `num` set in constructor.
 
         @param v sequence number
         """
         #if self.num != None:
-        #    raise AttributeError('sequence already set')
+        #     AttributeError('sequence already set')
         self.num = int(v)
 
 
@@ -155,9 +181,7 @@ class DTELine:
         """!Create a dict object mapped to the payment part of the json-schema of the DTE.
 
         @return Serialized payment as dict.
-        @note Called as part of \ref svdte::dte::dte::DTE.serialize "svdte.dte.DTE.serialize" and \ref svdte::base::Exporter.export "svdte.dte.DTE.export". For DTE serialization or JSON export it is not necessary to call this directly.
-            
-
+        @note Called as part of `svdte.dte.DTE.serialize` and `svdte.base.Exporter.export`. For DTE serialization or JSON export it is not necessary to call this directly.
         """
         unitprice = round(self.cost, 2)
         unitprice_net = unitprice
@@ -212,11 +236,18 @@ class DTELine:
         return o
 
 
-    # TODO: incredibly, there is no tax detail in the jsons to correlate, so custom values would not work in deserialization.
     # TODO: from the line itself, there is no way to determine whether it is a fiscal object or not
     @staticmethod
     def deserialize(o, typ=None, taxes=None):
-    #def __init__(self, unitprice, localcode, desc, quantity=1.0, unit=DTEValue.UNIT_DEFAULT, goods=False, service=False, fiscal=True, num=None, uu=None, deduct=True):
+        """!Instantiate `DTELine` object from DTE JSON dict.
+
+        @param o DTE JSON dict.
+        @param typ Document type to use for `DTELine`, specified as `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
+        @param taxes Taxes to apply for the `DTELine`.
+        @note There is no tax detail in the jsons to correlate, so custom values would not work in deserialization.
+        @note From the DTE JSON line data itself, there is no way to determine whether it is a fiscal object or not. Therefore, additional parameters are required.
+        @return Instantiated `DTELine`.
+        """
         k = getattr(DTEValueReverse, DTECat.UNIT.name + '_' + str(o['uniMedida']))
         unit = getattr(DTEValue, k.value)
 
@@ -259,6 +290,7 @@ class DTELine:
 
         return r
 
+
     def __str__(self):
         return '{}: {} ({} x {} @ {} = {})'.format(
                 self.num,
@@ -279,16 +311,21 @@ class DTE(RunningTotal, Exportable, Importable):
 
     Not all types of DTE have a *recipient*. For those who do, the parameter is mandatory.
 
+    When used as an iterator, each `DTELine` added to the `DTE` will be returned.
+
     @param typ The type of DTE to generate, as \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat.DOC"
     @param emitter The *emitter* entity of the DTE, instance of \ref svdte::entity::SelfEntity.
     @param recipient The *recipient* entity of the DTE, instance of \ref svdte::entity::InformalEntity or \ref svdte::entity::TaxEntity.
-
+    @param uu If specified, "Código de Generación" will be set to this uuid string value. Otherwise, a random number will be generated.
+    @param dt If specified, the specified `datetime.datetime` will be set as emitter timestamp. Otherwise, the current datetime will be used.
+    @todo Implement uuid namespace.
+    @todo allow uuid string or object input.
     @see svdte::base::Exportable
     @note For now only CCFE and FE type DTEs have been tested.
     """
 
+    ## The unit of account used for the DTE object
     account_unit_default = 'USD'
-    """str: The unit of account used for the DTE object"""
 
     def __init__(self, typ, emitter, recipient=None, uu=None, dt=None):
         super(DTE, self).__init__()
@@ -335,6 +372,7 @@ class DTE(RunningTotal, Exportable, Importable):
 
 
     def __next__(self):
+        v = None
         try:
             v = self.lines[self.idx]
         except IndexError:
@@ -345,26 +383,58 @@ class DTE(RunningTotal, Exportable, Importable):
 
 
     def get_account_unit(self):
+        """!Unit of account getter.
+
+        @return string
+        """
         return self.account_unit
 
 
     def set_sign(self, sign):
+        """!Set DTE asset signature.
+
+        Sets the entire signature bundle ready for submission.
+        
+        @todo signature validation.
+        @see `svdte.sign.Signer`
+        """
         self.sign = sign
 
 
     def get_sign(self):
+        """!Signature getter"
+
+        Returns the entire signature bundle.
+
+        @return string
+        @see `svdte.sign.Signer`
+        """
         return self.sign
 
 
     def set_seal(self, seal):
+        """!Set tax authority "seal," returned from successful submission.
+
+        @todo validate value (format).
+        @see `svdte.submit.Submitter`
+        """
         self.seal = seal
 
 
     def get_seal(self):
+        """Tax authority "seal" getter.
+
+        @return string
+        @see `svdte.submit.Submitter`
+        """
         return self.seal
 
 
     def set_datetime(self, dt=None):
+        """!Set emittance datetime for the DTE asset.
+
+        @param dt `datetime.datetime` to set. If None, current timestamp will be used.
+        """
         if dt == None:
             if self.dt != None:
                 return False
@@ -376,44 +446,57 @@ class DTE(RunningTotal, Exportable, Importable):
         return True
 
 
-    def get_version(self):
-        return version_for(self.typ)
-
-
     def get_datetime(self):
+        """!Emittance datetime getter
+
+        @return `datetime.datetime`.
+        """
         return self.dt
 
 
+    def get_version(self):
+        """!Get schema version for the DTE asset.
+
+        @return version integer.
+        """
+        return version_for(self.typ)
+
+
+
     def get_description(self):
+        """!DTE asset description getter.
+
+        @return string
+        """
         return self.comment
 
 
     def get_emitter(self):
+        """!DTE emitter getter.
+
+        @return `svdte.dte.TaxEntity`
+        """
         return self.emit
 
     
     def get_recipient(self):
+        """!DTE recipient getter.
+
+        @return `svdte.dte.InformalEntity` or `svdte.dte.TaxEntity`.
+        """
         return self.rcpt
 
 
     def get_ctrl(self, compressed=False):
         """!Return the *Número de Control* of the DTE asset.
 
-        Sets the first character of the third group to value corresponding to the :py:enum:`svdte.dte.DTECat.EST` value set.
-
         @return Número de Control string
-        @todo Enable full control of all the parts of the control string.
+        @see `svdte.ctrl.Ctrl`
         """
-        #doc = int(self.v[int(DTECat.DOC.value)])
         ctrl = self.emit.get_ctrl_str(self.typ)
-        #suffix = self.emit.get_ctrl_suffix()
-
         if compressed:
             ctrl = ctrl.replace('DTE-', '')
             ctrl = ctrl.replace('-', '')
-            #suffix = suffix.replace('-', '')
-            #return '{:02d}{}'.format(doc, suffix)
-        #return 'DTE-{:02d}-{}'.format(doc, suffix)
         return ctrl
 
 
@@ -423,34 +506,43 @@ class DTE(RunningTotal, Exportable, Importable):
         The unique identifier of the DTE asset is set automatically on instantiation of the object.
 
         @return A uuid string.
-        @todo Make the UUID value deterministic according to a seed and the values set.
         """
         s = str(self.uu)
         return s.upper()
 
 
     def get_uu_bytes(self):
+        """!Return the bytes representation of the *Código de Generación* (for use in storage).
+
+        @return UUID bytes
+        """
         return self.uu.bytes
 
 
     def get_type(self):
-        """!Returns the type set in the `typ` parameter oon instantiation.
+        """!Returns the document type set in the `typ` parameter oon instantiation.
 
-        @return DTE type as a \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" of type \ref svdte::dte::registry::DTECat "svdte.dte.DTECat"
+        @return DTE type as a `svdte.registry.DTEValue` of type `svdte.registry.DTECat.DOC`
         """
         return self.typ
 
 
     def get_sourcetype(self):
+        """!Returns the data source used to generate this DTE asset.
+
+        @return `svdte.schema.ValidationType`.
+        @todo Need more information than just validation type.
+        """
         return self.srctyp
 
 
     def validate_set(self, v, replace=False):
         """!Validate whether or not a value is valid for the type of DTE asset.
 
-        Called by :meth:`set` 
-@param v The \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue" to check.
-        @param replace If True, ignore already set value matching the \ref svdte::dte::registry::DTECat "svdte.dte.DTECat".
+        Called by `DTE.set`.
+
+        @param v The `svdte.registry.DTEValue` to check.
+        @param replace If True, ignore already set value matching the `svdte.dte.DTECat`.
         @exception PermissionError Value for the category has already been set, and replace is `False`.
         @exception ValueError Value is not valid for the DTE type.
         """
@@ -481,8 +573,8 @@ class DTE(RunningTotal, Exportable, Importable):
     def set_comment(self, v):
         """!Set the arbitrary comment field for the DTE.
 
-        @exception AttributeError When comment has already been set.
         @param v Comment text.
+        @exception AttributeError When comment has already been set.
         """
         if self.comment != None:
             raise AttributeError('comment already set')
@@ -491,6 +583,16 @@ class DTE(RunningTotal, Exportable, Importable):
     
     @staticmethod
     def deserialize(o, validation_type=ValidationType.LATEST):
+        """!Instantiate a DTE asset from a DTE JSON dict.
+
+        This is the correct entry point to parse a DTE JSON. The method will call deserializations on several other objects, rebuilding the entire tree.
+
+        @param o The DTE JSON dict to create instance from.
+        @param validation_type Which schemas to allow for DTE JSON dict validation.
+        @return Instantiated `DTE` object.
+        @todo Thoroughly document exceptions and return values also for all sub-objects processed.
+        @see `svdte.schema.ValidationType`.
+        """
         v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
         typ = getattr(DTEValue, v.value)
         logg.debug('parsed document type {} from {}'.format(typ.value,  o['identificacion']['tipoDte']))
@@ -540,11 +642,12 @@ class DTE(RunningTotal, Exportable, Importable):
     def serialize(self, include_certifications=False):
         """!Create a dict object mapped to the payment part of the json-schema of the DTE.
 
-        This will call :meth:serialize on all serializable objects set on the DTE asset, including instances of `Entity`, `Tax` and `DTEPayment`.
+        This will call `serialize` on all serializable objects set on the DTE asset, including instances of `svdte.entity.Entity`, `svdte.tax.Tax`, `DTELine` and `DTEPayment`.
 
-        It also applies the current `datetime` as the time and date for invoice emission.
+        It also applies the current `datetime.datetime` as the time and date for invoice emission, if not already explicitly set.
 
         @return The serialized DTE asset as dict.
+        @todo Thoroughly document exceptions and return values also for all sub-objects processed.
         @todo Split up each section in discrete functions.
         """
         self.set_datetime()
@@ -649,6 +752,11 @@ class DTE(RunningTotal, Exportable, Importable):
 
 
     def commit(self):
+        """!Commit state change for emitter serial number for the "Número de Contról."
+
+        @see `svdte.entity.SelfEntity.next`.
+        @see `svdte.ctrl.Ctrl.next`.
+        """
         self.emit.next(self.typ)
 
 
@@ -661,8 +769,12 @@ class DTE(RunningTotal, Exportable, Importable):
         return o | r
 
 
-    # Incredibly, the seal and signature is not part of the DTE schemas, so we have to OMIT them to validate. Jajaja.
     def export_finalized(self):
+        """!A special-case export, to include signature and seal, since these are not part of the schema (incredibly) and will sabotage validation.
+
+        @return JSON string including signature and seal, if available.
+        @see `svdte.base.Exportable.export`
+        """
         return self.export(postprocess=self.__apply_sign_and_seal)
 
 
@@ -683,11 +795,11 @@ class DTE(RunningTotal, Exportable, Importable):
     def add_payment(self, typ, value):
         """!Add a payment to the DTE asset.
 
-        Creates @ref svdte::dte::dte::DTEPayment "svdte.dte.DTEPayment" with the given values.
+        Creates `DTEPayment` with the given values.
 
         Associates it with the DTE asset.
 
-        @see \ref svdte::dte::dte::DTEPayment "svdte.dte.DTEPayment" for a description of the parameters.
+        @see `DTEPayment` for a description of the parameters.
         """
         o = DTEPayment(typ, value)
         self.pay.append(o)
@@ -699,7 +811,11 @@ class DTE(RunningTotal, Exportable, Importable):
 
 
 class DTESeal:
+    """!Encapulation of the seal to be used detached from a DTE asset.
 
+    @param uu DTE asset "Código de Generación."
+    @param seal DTE asset seal.
+    """
     def __init__(self, uu, seal):
         self.uu = uu
         self.seal = seal
@@ -707,6 +823,12 @@ class DTESeal:
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate object from DTE JSON dict.
+        
+        @param o DTE JSON dict.
+        @return Instantiated `DTESeal`.
+        @exception KeyError if no seal is set.
+        """
         uu = o['codigoGeneracion']
         seal = o['selloRecibido']
         return DTESeal(uu, seal)
@@ -714,6 +836,10 @@ class DTESeal:
 
     @staticmethod
     def imprt(path):
+        """!Instantiate object from DTE JSON file path.
+
+        @see `DTESeal.deserialize`.
+        """
         f = open(path, 'r')
         o = json.load(f)
         f.close()
@@ -721,6 +847,8 @@ class DTESeal:
 
 
     def apply(self, dte):
+        """!Set stored seal on DTE asset.
+
+        @param dte DTE asset to apply seal on.
+        """
         dte.set_seal(self.seal)
-
-

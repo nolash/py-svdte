@@ -1,3 +1,5 @@
+"""!Client for submitting DTE assets to the tax authority.
+"""
 import os
 import urllib.request
 import urllib.parse
@@ -11,9 +13,17 @@ logg = logging.getLogger('submitter')
 
 
 class Submitter:
+    """!A resuable submission object.
 
+    @param ctx `svdte.context.Context` holding the emitter submitting the DTE.
+    @param env Whether to target "prod" (`svdte.registry.DTEValue.ENV_PROD`) or "test" (`svdte.registry.DTEValue.ENV_TEST`) environment remotely. It is "test" by default.
+    """
+
+    ## Auth API endpoint
     auth_path = 'seguridad/auth'
+    ## Submission API endpoint
     submit_path = 'fesv/recepciondte'
+    ## Query API endpoint
     query_path = 'fesv/recepcion/consultadte'
 
     def __init__(self, ctx, env=DTEValue.ENV_TEST):
@@ -47,6 +57,13 @@ class Submitter:
 
 
     def auth(self, pw=None):
+        """!Authenticate with the API.
+
+        Successful authentication yields a JWT bearer token.
+
+        @param pw passphrase for the signer service. If not set, `SUBMIT_PASSPHRASE` from the configuration will be used.
+        @return The JWT auth token payload (a 3 part base64url-encoded value). Or False if authentication does not succeed.
+        """
         if pw == None:
             pw = self.ctx.get_cfg('SUBMIT_PASSPHRASE')
         url = urllib.parse.urlunparse(('https', self.host, self.auth_path, None, None, None,))
@@ -95,6 +112,20 @@ class Submitter:
 
 
     def get(self, uu, typ, nit, pw=None):
+        """!Retrieve "seal" for already submitted DTE asset.
+
+        Endpoint requires uuid, document type and NIT.
+
+        Data can be looked up for any emitter.
+
+        @param uu "Código de Generación" for the submitted DTE asset.
+        @param typ Document type, `svdte.dte.DTEValue` of type `svdte.dte.DTECat.DOC`.
+        @param nit Tax number of emitter.
+        @param pw passphrase for the signer service. If not set, `SUBMIT_PASSPHRASE` from the configuration will be used.
+        @return The "seal" payload. Of None if query fails.
+        @see `Submitter.put_signed`
+        """
+
         token = self.__check_token(self.host)
         if token == None:
             token = self.auth(pw=pw)
@@ -116,6 +147,16 @@ class Submitter:
 
 
     def put_signed(self, dte, signedblob, pw=None, submit_id=0):
+        """!Submit a signed DTE asset.
+
+        Successful authentication yields a JWT bearer token.
+
+        @param dte DTE asset to submit.
+        @param signedblob A signed JWT content and signature bundle as returned by a `svdte.sign.Signer` implementation.
+        @param pw passphrase for the signer service. If not set, `SUBMIT_PASSPHRASE` from the configuration will be used.
+        @param submit_id A client-defined numeric value for the submission. Must be unique for every submission.
+        @return The JWT auth token payload (a 3 part base64url-encoded value). Or False if authentication does not succeed.
+        """
         token = self.__check_token(self.host)
         if token == None:
             token = self.auth(pw=pw)

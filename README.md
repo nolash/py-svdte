@@ -18,6 +18,20 @@ The module is written for english-speakers as primary audience. Class names, fun
 The aim is to integrate svdte with the immutable accounting project [usawa](https://holbrook.no/src/usawa/log.html), which would enable adding the invoice matter as signed entries in the usawa ledger chain. Refer to the project itself for more information.
 
 
+### Current state of things
+
+This project is in alpha state.
+
+That being said, the author is dog-fooding the tool to create, parse, validate and import DTE assets currently.
+
+This means that while it's volatile and buggy, it's far from useless.
+
+
+#### A note on validation
+
+The primary target of `svdte` has been `DTE 2.0`. Currently, older document versions may still be parsed. However, because some necessary data vocabulary is still missing, validation has been relaxed for JSON imports through the `maildir.py` tool. The goal is to be able to validate also legacy documents once the necessasry historical data for schemas is available.
+
+
 ## Content overview
 
 The module packages the official data vocabulary (Catálogo Facturación Electrónica v1.1) from the el salvadorean authorities, and assigns them constant identifiers for use with python enums. Where applicable (for example country codes) it uses external authoritative data sources.
@@ -27,11 +41,6 @@ Information about emitters and recipients can be defined in and read from INI co
 It provides a number of library classes intended for end-user consumption, described in the "Concepts" section below.
 
 
-### Tools
-
-A CLI tool to interactively generate invoices. Invoices are stored under a configurable data path under the invoice *uuid* (código generación). 
-
-The script in `tools/template.py` allows creating JSON templates from schemas, using the `DTECat.DOC` identifiers.
 
 
 ## Concepts
@@ -41,15 +50,25 @@ Two roles are defined, *emitter* and *recipient*. The former is the one sending 
 
 ### Classes
 
-* `svdte.dte.DTEType`: Enumerated value of digital DTE asset types, keyed by their official abbreviation.
-* `svdte.dte.DTEValue`: Enumeration of the official data vocabulary (Catálogo Facturación Electrónica v1.1).
-* `svdte.dte.DTECat`: Enumeration of each category of `DTEValue`, meaning the string constant before the first `_` in the DTEValue. The associated value corresponds to the value in the *Catálogo Facturación Electrónica*.
-* `svdte.dte.DTE`: Takes a DTE asset type, an *emitter* and, if required, a *recipient*. Automatically generates a UUID (Código Electrónico) for the DTE.
+* `svdte.dte.DTE`: The highest-level construct. Takes a DTE asset type, an *emitter* and, if required, a *recipient*. Automatically generates a UUID (Código Electrónico) for the DTE. Also keeps running totals of all lines, and calculates tax splits.
 * `svdte.dte.DTELine`: A single line item for DTE invoices.
-* `svdte.loc.InformalEntity`: A *recipient* not domiciled in El Salvador and/or not registered with the fiscal authority. Can be generated from INI configuration.
-* `svdte.loc.TaxEntity`: A *recipient* registered with the fiscal authority. Inherits `Entity`. Can be generated from INI configuration.
+* `svdte.ident.Ident`: Represents a verified identity (e.g. with a passport, identity card), associated with an entity.
+* `svdte.loc.Location`: Classes to represent foreign and domestic locations.
+* `svdte.act.Activity`: Defines an economic activity, according to the vocuablary of the tax authority. Each entity may have up to 3 economic activities registered at any time.
+* `svdte.ctrl.Ctrl`: Handles generation of the `Número de Contról`, based on the `DTE`, the issuing entity and a serial number. The last part of this number is the serial part, and apparently resets every year.
+* `svdte.registry.DTEValue`: Enumeration of the official data vocabulary (Catálogo Facturación Electrónica v1.1).
+* `svdte.registry.DTEValueReverse`: Reverse index for `DTEValue`, used to parse back to enumeration values from codes used in DTE JSON files.
+* `svdte.registry.DTECat`: Enumeration of each category of `DTEValue`, meaning the string constant before the first `_` in the DTEValue. The associated value corresponds to the value in the *Catálogo Facturación Electrónica*.
+* `svdte.entity.InformalEntity`: A *recipient* not domiciled in El Salvador and/or not registered with the fiscal authority. Can be generated from INI configuration.
+* `svdte.entity.TaxEntity`: A *recipient* registered with the fiscal authority. Inherits `Entity`. Can be generated from INI configuration.
+* `svdte.entity.SelfEntity`: A special `TaxEntity` for the user when emitting DTEs.
 * `svdte.context.Context`: Object containing details about the *emitter*. Can be generated from INI configuration.
 * `svdte.tax.Tax`: Used to calculate and accumulate tax splits when adding lines to an invoice.
+* `svdte.sign.SVFEApiSigner`: Provides signatures on DTE using the `svfe-api-signer`.
+* `svdte.submit.Submitter`: Provides submission of DTE to the Tax authority API. Also handles emailing of receipts.
+* `svdte.queue.ProcessingQueue`: Tracks the lifecycle of a DTE asset, through creation, signing submission and receipt sending. No tool implements the whole lifecycle yet.
+* `svdte.store.Store`: Multi-backend store for application states (e.g. Número de Contról serial), created DTEs and imported content, indices, and anything else worth keeping track of.
+ 
 
 Refer to inline documentation for further details.
 
@@ -79,13 +98,6 @@ Similarly, create a `TaxEntity` or `InformalEntity`representing the *receipient*
 
 Create a `DTE` using the *emitter* and *recipient* with the applicable `DTEType`.
 
-Provide values for the data fields that do not (yet) have defaults:
-
-* `DTECat.ENV`
-* `DTECat.MODEL`
-* `DTECat.TRANSMIT`
-* `DTECat.COND`
-
 Create and invoice lines of type `svdte.dte.DTELine` using `svdte.dte.DTE.add_line()`. Apply relevant tax objects to each line using `svdte.dte.DTELine.add_tax()`.  
 
 Add payment using `svdte.dte.DTE.add_payment()`.
@@ -98,6 +110,20 @@ This produces a JSON that is:
 * *ready to be signed*.
 
 
+### Tools
+
+There are a number of rudimentary scripts already that get bundled as "executables" with the package. All of them can be found under `svdte/runnable`, and they are:
+
+* `create.py` - Create a new DTE asset. So far can successfully create `CCFE` and `FE` types.
+* `recipient.py` - Create a recipient record in a configuration folder, that can in turn be used for DTE asset creation.
+* `import.py` - Parse and validate json. For POC only.
+* `submit.py` - Sign and submit a valid DTE. Signing implemented for the `svfe-api-signer`. Submission to the Ministerio de Hacienda, API Facturación Electronica. 
+* `maildir.py` - Extract valid DTE assets from a (UNIX) Maildir to a folder. Currently it forces relaxed validation, as validation of files pre-DTE-2.0 still requires some additional information to implement.
+* `iva.py` - Create `.csv` files for upload for the `F07` reporting form. Currently only makes the files needed to report "compras."
+
+Additionally, the script in `tools/template.py` allows creating JSON templates from the respective schemas, using the `DTECat.DOC` identifiers.
+
+
 #### Code examples
 
 See the `tests/` folder.
@@ -105,10 +131,7 @@ See the `tests/` folder.
 
 ## Issues
 
-It's early days, so there are many. Let's focus on the most urgent ones:
-
-* The *Número de Control* is fixed at "Sublocation 1" and "unit 1". The only dynamic value is set according to the "establishment type" (CAT-009 Típo de establecimiento, the first character in the *third* section of the code, aswell as the document type (CAT-002 Tipo de documento, the digit in the second section).
-* The tax splitter in `svdte.tax.Tax` only knows about regular 13% VAT and 5% tourist tax.
+It's early days, so there are many. An issue board will be announced when it is ready. Until then, contact the author directly with quetsions.
 
 
 ## Privacy
@@ -147,7 +170,5 @@ Any parts using code from the `usawa` dependency are related to code specific to
 The official vocabulary lists and schemas bundled with this project are assumed to be in **Public Domain**. Historical json schemas no longer listed on the official websites were obtained from the [Herson Cruz Github repository](https://github.com/herson/dte-json-schemas).
 
 The json data file (`svdte/data/catalogo_geo_dte_v2.json`) disambiguating administrative districts in El Salvador, written by Kevin Garcia (chivichi3143@github), is released under Public Domain Dedication and License (PDDL).
-
-
 
 Copyright of all original material in this project is held by Nodominium S.A.S. de C.V. (NRC 359042-9) in El Salvador, all rights reserved.

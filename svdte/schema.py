@@ -1,5 +1,4 @@
-"""Functions operating on JSON schemas
-
+"""!Functions and resources relating to JSON validation.
 """
 import json
 import os

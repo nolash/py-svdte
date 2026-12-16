@@ -1,3 +1,9 @@
+"""!Discoverability helpers for finding enumerated values from their labels or textual descriptions.
+
+Loads predefined indices for builtin enumerated values.
+
+The indices are not bundled with the code. If they are missing, they will be generated on the first instantiation.
+"""
 import os
 import csv
 import pickle
@@ -13,9 +19,11 @@ logg = logging.getLogger('search')
 
 
 class Search:
-
-    __loadstate = 0
+    """!Instantiates a search index, loading all predefined indices.
+    """
     
+    __loadstate = 0
+
     def __init__(self):
         self.idx = {}
         self.idxn = None
@@ -24,6 +32,14 @@ class Search:
 
 
     def get(self, v, typ=None):
+        """!Search for a description match in the string index.
+
+        If type is given, only matches for that key will be returned.
+
+        @param v string to search for
+        @param typ a `svdte.registry.DTECat` prefix to search for.
+        @return Array of matching `svdte.registry.DTEValue` entries.
+        """
         a = self.idx.get(v)
         if a == None:
             return []
@@ -37,6 +53,11 @@ class Search:
 
 
     def get_name(self, v, typ=None):
+        """!Search for a name match in the string index.
+    
+        @todo Remember how this differs from `get` %).
+        @see `Search.get`
+        """
         r = []
         for k in self.idxn.locate(v).keys():
             v = self.k[k]

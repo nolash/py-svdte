@@ -1,3 +1,5 @@
+"""!State store for DTE emitter and imports.
+"""
 import enum
 import zlib
 import logging

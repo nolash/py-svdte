@@ -223,7 +223,9 @@ def process_mail(msg, odp, session_id=None):
             fp = os.path.join(odp, dn, slug + '.json-' + str(uuid.uuid4()))
             dup = True
         if st & ST_MAIL_JSON_VALID:
-            o = dte.serialize()
+            #o = dte.serialize()
+            b = o_json[o_json_valididx][1]
+            o = json.loads(b)
             s = json.dumps(o)
             f = open(fp, 'w')
             f.write(s)

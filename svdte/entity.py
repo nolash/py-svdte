@@ -1,4 +1,4 @@
-"""!Person and legal entities, domiciled and foreign.
+"""!Natural and legal person entities, domiciled and foreign.
 """
 import re
 import configparser
@@ -20,17 +20,13 @@ re_labelchar = re.compile('[0-9][a-z][A-Z]')
 logg = logging.getLogger('entity')
 
 
-class Division(enum.Enum):
-
-    MAIN = 1
-
-
 def normalize_tax_number(v):
     """!Strip tax number (NIT) of non-numeric parts, and validate the value.
 
     @param v Tax number
     @exception ValueError Invalid tax number value
     @return Normalized tax number as int
+    @todo Move to util
     """
     r = v.replace('-', '')
     if not re_taxnumber.match(r):
@@ -44,6 +40,7 @@ def normalize_registry_number(v):
     @param v Tax number
     @exception ValueError Invalid tax number value
     @return Normalized registry number as int
+    @todo Move to util
     """
     r = v.replace('-', '')
     if not re_registrynumber.match(r):
@@ -55,6 +52,11 @@ def normalize_registry_number(v):
 
 
 def entity_to_config(entity, w=sys.stdout):
+    """!Generate a config entry from an `svdte.entity.Entity`.
+    
+    @param entity Entity to generate for.
+    @param w `io.Writer` to write result to. STDOUT by default.
+    """
     cfg = configparser.ConfigParser()
     
     cfg['self'] = {}
@@ -65,9 +67,9 @@ def entity_to_config(entity, w=sys.stdout):
         cfg['self']['phone'] = entity.phone
 
     cfg['ident'] = {}
-    cfg['ident']['typ'] = entity.ident.typ.name
-    if entity.ident.value:
-        cfg['ident']['uid'] =  entity.ident.value
+    cfg['ident']['typ'] = entity.ident.get_typ().name
+    if entity.ident.get_value():
+        cfg['ident']['uid'] =  entity.ident.get_value()
     if entity.ident.desc:
         cfg['ident']['description'] = entity.ident.desc
 
@@ -93,11 +95,23 @@ def entity_to_config(entity, w=sys.stdout):
 
 
 def to_label(v):
+    """!Normalize string for use as a label.
+
+    @param v string to normalize.
+    @return normalized string
+    @todo Move to util.
+    @todo Remember what label is used for, if anything.
+    """
     v = v.replace(' ', '')
     return v
 
 
 def entity_deserialize(o):
+    """!Convenience function to instantiate an entity corresponding to the content in a DTE JSON dict.
+
+    @param o DTE JSON dict.
+    @return `svdte.entity.TaxEntity` or `svdte.entity.InformalEntity` depending on the DTE JSON input.
+    """
     if o['nit'] != None:
         return TaxEntity.deserialize(o)
     else:
@@ -114,11 +128,11 @@ class Entity:
     @param name The entity name.
     @param email The entity email.
     @param phone The entity phone number.
-    @param country ISO-3316 alpha-2 country code.
-    @param ident Optional identification information for the entity as \ref ident:Ident "svdte.ident.Ident".
+    @param location Any valid `svdte.dte.Location` or subclass instance.
+    @param ident Optional identification information for the entity as `svdte.ident.Ident`.
+    @param label Display label for the entity.
     @exception ValueError Invalid value for parameter
     @exception TypeError Invalid value for parameter
-    @todo Allow optional use of :py:class:`svdte.loc.Location` to define a non-domiciled location.
     """
     def __init__(self, name=None, email=None, phone=None, location=None, ident=None, label=None):
         self.name = name
@@ -134,7 +148,9 @@ class Entity:
 
 
     def serialize(self):
-        """!@see \ref base::Exportable.serialize
+        """!Generate dict for use in DTE JSON.
+
+        @see `svdte.base.Exportable.serialize`
         """
         o = {}
         o['nombre'] = self.name
@@ -145,6 +161,11 @@ class Entity:
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate Entity instance from DTE JSON dict.
+
+        @param o DTE JSON dict.
+        @return Instantiated `svdte.entity.Entity` object.
+        """
         return Entity(
                 name=o['nombre'],
                 email=o['correo'],
@@ -158,6 +179,7 @@ class Entity:
         @return Boolean; whether or not valid.
         @todo Currently a no-op, always returns True.
         """
+        logg.warning('entity validation noop')
         return True
 
 
@@ -166,8 +188,8 @@ class Entity:
         """!Create an entity from a configuration file.
 
         @param config_dir Directory to load configuration from.
-        @return \ref Entity
-        @seealso \ref config::Cfg
+        @return Instantiated `svdte.entity.Entity` object.
+        @see `svdte.config.Cfg`
         """
         cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
@@ -182,6 +204,10 @@ class Entity:
 
 
     def get_name(self):
+        """!Entity name getter.
+
+        @return str name
+        """
         return self.name
 
 
@@ -192,7 +218,9 @@ class InformalEntity(Entity):
     """
     
     def serialize(self):
-        """!@see \ref base::Exportable.serialize
+        """!Generate dict for use in DTE JSON.
+
+        @see `svdte.base.Exportable.serialize`
         """
         o = super(InformalEntity, self).serialize()
         typ = None
@@ -215,6 +243,11 @@ class InformalEntity(Entity):
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate Entity instance from DTE JSON dict.
+
+        @param o DTE JSON dict.
+        @return Instantiated `svdte.entity.InformalEntity` object.
+        """
         loc = location_deserialize(o)
         ident = ident_deserialize(o)
         return InformalEntity(
@@ -227,7 +260,10 @@ class InformalEntity(Entity):
 
 
     def validate(self):
-        """!@see \ref base::Exportable.validate
+        """!Validate all values set on the entity.
+
+        @return Boolean; whether or not valid.
+        @todo Currently a no-op, always returns True.
         """
         r = super(InformalEntity, self).validate()
         return r
@@ -238,8 +274,8 @@ class InformalEntity(Entity):
         """!Create an entity from a configuration file.
 
         @param config_dir Directory to load configuration from.
-        @return \ref entity::InformalEntity
-        @see \ref config::Cfg
+        @return Instantiated `svdte.entity.InformalEntity` object.
+        @see `svdte.config.Cfg`
         """
         cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
@@ -254,14 +290,14 @@ class InformalEntity(Entity):
 
 
 class TaxEntity(Entity):
-    """!Represents a domiciled *recipient*, registered with the tax authority.
+    """!Represents a *domiciled recipient*, registered with the tax authority.
 
-    Requires all parameters defined by :py:class:`svdte.entity.Entity`, aswell as the ones documented here. All parameters must be named.
+    Requires all parameters defined by `svdte.entity.Entity`, aswell as the ones documented here. All parameters must be named.
 
     @param registry_number The registry number (NRC) of the entity.
     @param tax_number The tax number (NIT) of the entity.
-    @param location: The (domestic) location of the entity as \ref loc::DomesticLocation "svdte.loc.DomesticLocation".
-    @param activity The economic activity of the entity as \ref act::Activity "svdte.act.Activity".
+    @param location: The (domestic) location of the entity as `svdte.loc.DomesticLocation`.
+    @param activity The economic activity of the entity as `svdte.act.Activity`.
     """
     def __init__(self, **kwargs):
         country = 'SV'
@@ -281,23 +317,39 @@ class TaxEntity(Entity):
 
 
     def get_nit(self):
+        """!Getter for tax number "NIT" (which is a string).
+
+        @return str tax 'number'.
+        """
         return self.nit
 
 
     def get_tax_number(self):
+        """!Alias for get_nit()
+        """
         return self.nit
 
 
     def is_same(self, entity):
+        """!Compare two entities to determine if they are the same.
+
+        @warning shallow implementation, only checks the registry number property (NRC).
+        """
         return self.nrc == entity.nrc
 
 
     def get_registry_number(self):
+        """!Getter for registry number "NRC" (which is a string)
+
+        @return str registry 'number'.
+        """
         return self.nrc
 
 
     def serialize(self):
-        """!@see \ref base::Exportable.serialize
+        """!Generate dict for use in DTE JSON.
+
+        @see `svdte.base.Exportable.serialize`
         """
         o = super(TaxEntity, self).serialize()
         o['nrc'] = self.nrc
@@ -318,6 +370,11 @@ class TaxEntity(Entity):
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate Entity instance from DTE JSON dict.
+
+        @param o DTE JSON dict.
+        @return Instantiated `svdte.entity.TaxEntity` object.
+        """
         loc = location_deserialize(o)
         ident = ident_deserialize(o)
         act = activity_deserialize(o)
@@ -334,23 +391,43 @@ class TaxEntity(Entity):
 
 
     def add_activity(self, v):
+        """!Add an economic activity to the entity.
+
+        It is the caller's responsibility to preserve the ordinal sequence of the activities.
+
+        @param v An activity as `svdte.act.Activity`.
+        @see `svdte.act.Activity` and `svdte.act.ActivityType`
+        """
         if len(self.act) > 3:
             raise IndexError('Max 3 activities')
         self.act.append(v)
 
 
     def use_activity(self, typ):
+        """!Set which activity will be active for consecutive use.
+
+        @param `svdte.act.ActivityType`
+        @raises ValueError if wrong parameter type.
+        @todo Exception if ordinal is missing.
+        """
         if not isinstance(typ, ActivityType):
             raise ValueError('Must be ActivityType')
         self.active = typ.value
 
 
     def current_activity(self):
+        """!Get which activity is activ for consecutive use.
+
+        @return `svdte.dte.Activity`.
+        """
         return self.act[self.active]
 
 
     def validate(self):
-        """!@see \ref base::Exportable.validate
+        """!Validate all values set on the entity.
+
+        @return Boolean; whether or not valid.
+        @todo Currently a no-op, always returns True.
         """
         r = super(TaxEntity, self).validate()
         return r
@@ -358,11 +435,11 @@ class TaxEntity(Entity):
 
     @staticmethod
     def from_config_path(config_dir): 
-        """!Create the entity from a configuration file.
+        """!Create a tax entity from a configuration file.
 
         @param config_dir: Directory to load configuration from.
-        @return \ref entity::TaxEntity
-        @see \ref config::Cfg
+        @return Instantiated `svdte.entity.TaxEntity` object.
+        @see `svdte.config.Cfg`
         """
         cfg = load_config(config_dir, env_prefix='SVDTERCP')
         ident = ident_from_config(cfg)
@@ -386,11 +463,10 @@ class TaxEntity(Entity):
 
 
 class SelfEntity(TaxEntity):
-    """!Instantiates an *emitter*. The *emitter* is always domiciled.
+    """!Instantiates an *emitter*. The *emitter* is always domiciled and always a tax entity.
 
-    See \ref entity::TaxEntity for description of the paramteres.
+    @see `svdte.entity.TaxEntity` for description of the parameters.
     """
-
     def __init__(self, **kwargs):
         super(SelfEntity, self).__init__(**kwargs)
         self.est = DTEValue.EST_HEAD
@@ -411,16 +487,35 @@ class SelfEntity(TaxEntity):
     #    s = '{}{:03d}P{:03d}-{:015d}'.format(est, self.est_no, self.pos, self.ctrl)
     #    return s
     def next_ctrl(self, doc):
+        """!Get the next "Número de Contról" for this emitter.
+
+        Advances the state.
+
+        @param doc Document type to generate for, a `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
+        @return The "Número de Contról" string for the next valid value.
+        """
         self.ctrl.next_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
 
     def get_ctrl_str(self, doc, v=1):
+        """!Get a  "Número de Contról" for this emitter.
+
+        Will generate for an explicit serial value, or next valid value if explicit value is not given.
+
+        Does not advance the state.
+
+        @param doc Document type to generate for, a `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
+        @param v integer value that, if set, will generate the code for that specific serial value.
+        @return The "Número de Contról" string generated.
+        """
         if self.ctrl == None:
             return to_ctrl_str(doc, self.est, self.est_no, self.pos_no, v)
         return self.ctrl.get_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
     def serialize(self):
-        """!@see \ref base::Exportable.serialize
+        """!Generate dict for use in DTE JSON.
+
+        @see `svdte.base.Exportable.serialize`
         """
         o = super(SelfEntity, self).serialize()
         o['codEstable'] = None
@@ -430,6 +525,11 @@ class SelfEntity(TaxEntity):
 
     @staticmethod
     def deserialize(o):
+        """!Instantiate Entity instance from DTE JSON dict.
+
+        @param o DTE JSON dict.
+        @return Instantiated `svdte.entity.TaxEntity` object.
+        """
         loc = location_deserialize(o)
         ident = ident_deserialize(o)
         act = activity_deserialize(o)
@@ -447,11 +547,11 @@ class SelfEntity(TaxEntity):
 
     @staticmethod
     def from_config(cfg):
-        """!Create the entity from a configuration object.
+        """!Create the emitter entity from a configuration object.
 
         @param cfg Configuration object
-        @return \ref entity::SelfEntity
-        @see \ref config::Cfg
+        @return Instantiated `svdte.entity.SelfEntity` object.
+        @see `svdte.config.Cfg`
         """
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
@@ -471,11 +571,11 @@ class SelfEntity(TaxEntity):
 
     @staticmethod
     def from_config_path(config_dir): 
-        """!Create the entity from a configuration file.
+        """!Create the emitter entity from a configuration file.
 
         @param config_dir: Directory to load configuration from.
-        @return \ref entity::SelfEntity
-        @see \ref config::Cfg
+        @return Instantiated `svdte.entity.SelfEntity` object.
+        @see `svdte.config.Cfg`
         """
         cfg = load_config(config_dir, env_prefix='SVDTE')
         return SelfEntity.from_config(cfg)

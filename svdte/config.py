@@ -14,7 +14,9 @@ logg = logging.getLogger('config')
 ## @brief A configuration object
 ##
 ## Wraps \ref confini::config::Config unchanged.
-Cfg = confini.Config
+class Cfg(confini.Config):
+    pass
+
 
 def load_config(config_dir, env_prefix='SVDTE'):
     """!Load configuration from the given directory path.
