@@ -3,7 +3,7 @@ import email.message
 import email.utils
 import logging
 
-from .base import ReceiptBase
+from .base import ReceiptBase, ReceiptFlag
 from svdte import version_string
 from svdte.locale import tr as _
 
@@ -12,8 +12,8 @@ logg = logging.getLogger('receipt.email')
 
 class ReceiptEmail(ReceiptBase):
 
-    def __init__(self, cfg):
-        super(ReceiptEmail, self).__init__(cfg)
+    def __init__(self, cfg, render=None):
+        super(ReceiptEmail, self).__init__(cfg, render=render)
         self.host = cfg.get('RECEIPT_EMAIL_HOST') 
         self.port = int(cfg.get('RECEIPT_EMAIL_PORT'))
         ssl = cfg.get('RECEIPT_EMAIL_SSL').casefold()
@@ -26,22 +26,23 @@ class ReceiptEmail(ReceiptBase):
         else:
             raise ValueError('invalid SSL value in config')
         self.conn = None
-        self.__renders = None
 
 
-    def render(self, dte, ctx=None):
-        renders = self.__renders
-        if renders == None:
-            renders = [self.__plainrender]
+    def render(self, dte, extra=None):
+        render = self.renderer
+        if render == None:
+            render = self.__plainrender
 
-        r = None
-        for fu in renders:
-            r = fu(r, dte, ctx=ctx)
-
+        #r = None
+        #for fu in renders:
+        #    r = fu(r, dte, ctx=ctx)
+        #r = render(r, dte, extra=None)
+        flags = ReceiptFlag.PLAIN | ReceiptFlag.FORMATTED | ReceiptFlag.EXPORT | ReceiptFlag.PRINTABLE
+        r = render(dte, render_mode=flags, extra=extra)
         return r
 
 
-    def connect(self):
+    def probe(self):
         logg.debug('host {} port {}'.format(self.host, self.port))
         if self.ssl < 2:
             self.conn = smtplib.SMTP(self.host, self.port)
@@ -54,22 +55,13 @@ class ReceiptEmail(ReceiptBase):
         return True
 
 
-
-    def add_render(self, render):
-        self.__renders.append(render)
-
-
-
-    def __plainrender(self, out, dte, ctx=None):
-        if out != None:
-            logg.warning('skip plainrender on already rendered object')
-            return out
+    def __plainrender(self, dte, render_mode=None, extra=None):
         msg = email.message.EmailMessage()
-        logg.debug('ctx  {}'.format(ctx))
-        msg.add_header('From', ctx['sender'])
+        logg.debug('extra  {}'.format(extra))
+        msg.add_header('From', extra['sender'])
         msg.add_header('Date', email.utils.formatdate(localtime=True))
         msg.add_header('Content-Type', 'multipart/mixed')
-        msg.add_header('Reply-to', '<' + ctx['reply'] + '>')
+        msg.add_header('Reply-to', '<' + extra['reply'] + '>')
         msg.add_header('X-GENERATOR', 'py-svdte ' + version_string())
 
         uu = dte.get_uu()
@@ -83,10 +75,10 @@ class ReceiptEmail(ReceiptBase):
         msg.add_attachment(s.encode('utf-8'), 'application', 'json', disposition='attachment')
         r = msg.as_string()
         logg.debug('mesgasstring {}'.format(r))
-        return r
+        return ('message/rfc822', '7bit', r,)
 
 
-    def send(self, dte, recipients=[]):
+    def send(self, dte, recipients=[], extra=None):
         origin = self.cfg.get('RECEIPT_EMAIL_SELF')
         user = self.cfg.get('RECEIPT_EMAIL_USER')
         pw = self.cfg.get('RECEIPT_EMAIL_PASS')
@@ -105,7 +97,7 @@ class ReceiptEmail(ReceiptBase):
             'sender': s,
             'reply': sender,
                 }
-        msg = self.render(dte, ctx=ctx)
+        (mime, enc, msg) = self.render(dte, extra=ctx)
         self.conn.helo(origin)
         try:
             self.conn.login(user, pw)

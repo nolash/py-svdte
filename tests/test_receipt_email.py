@@ -39,7 +39,8 @@ class TestRcptEmail(unittest.TestCase):
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         dte = o
-        self.rcpt.connect()
+        r = self.rcpt.probe()
+        self.assertTrue(r)
         self.rcpt.send(dte)
 
 
