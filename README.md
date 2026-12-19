@@ -139,7 +139,7 @@ It's early days, so there are many. An issue board will be announced when it is 
 
 The module will aim at identifying the baseline of minimal disclosure.
 
-In other words; if the emitter wants to share as little information as possible, this module should not respect its wishes.
+In other words; if the emitter wants to share as little information as possible, this module should respect its wishes.
 
 
 ## Authors
@@ -164,6 +164,7 @@ The licenses of the project dependencies are:
 * `fastjsonschema`: Modified BSD `BSD-3-Clause`
 * `whoosh`: FreeBSD License `BSD-2-Clause`
 * `fm-index`: MIT License `MIT`
+* `faker` (and community providers): MIT License `MIT`
 * `usawa`: GNU General Public License 3.0+ (GPL-3.0-or-later) (see below)
 
 Any parts using code from the `usawa` dependency are related to code specific to integration with that environment, and its licensing terms does not affect the remainder of the artifacts produced. However, please take care that if you use any code from this repository that brings in `usawa` dependencies, then that derived work will have to be `GPL-3.0-or-later`.
