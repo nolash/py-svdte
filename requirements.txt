@@ -7,3 +7,4 @@ usawa~=0.3.2
 num2words~=0.5.4
 shep~=0.4.0
 faker~=40.83.0
+faker-ecommerce-provider~=1.4.0

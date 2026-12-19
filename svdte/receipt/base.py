@@ -1,5 +1,4 @@
 import enum
-from .base import ReceiptBase, ReceiptRender
 
 
 class ReceiptFlag(enum.IntEnum):

@@ -2,9 +2,6 @@ import unittest
 import logging
 import json
 
-from faker import Faker
-from faker.providers import company as fake_company
-from faker.providers import phone_number as fake_phone
 
 from svdte.dte import DTE, DTELine
 from svdte.registry import DTEValue
@@ -15,13 +12,12 @@ from svdte.act import Activity
 from svdte.tax import Tax
 from svdte.store import Store, StoreType
 from svdte.ctrl import Ctrl
+from svdte.testutil import SVDTEFaker
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 
-fake = Faker('es_ES')
-fake.add_provider(fake_company)
-fake.add_provider(fake_phone)
+fake = SVDTEFaker()
 
 
 class TestValues(unittest.TestCase):
@@ -58,8 +54,7 @@ class TestValues(unittest.TestCase):
 
 
     def test_ctrl(self):
-
-        recipient = TaxEntity(name=fake.company(), email=fake.email(), phone=fake.phone_number(), country='SV', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
+        recipient = TaxEntity(name=fake.company(), email=fake.email(), phone=fake.phone_number(), country='SV', ident=self.ident, registry_number=fake.nrc(), tax_number=fake.nit(), location=self.location, activity=self.activity)
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
         v = DTELine(12.123421, 'Very unhealthy food', '42')
@@ -67,12 +62,14 @@ class TestValues(unittest.TestCase):
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         o.commit()
 
-        recipient = TaxEntity(name=fake.company(), email=fake.email(), phone=fake.phone_number(), country='SV', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
+        recipient = TaxEntity(name=fake.company(), email=fake.email(), phone=fake.phone_number(), country='SV', ident=self.ident, registry_number=fake.nrc(), tax_number=fake.nit(), location=self.location, activity=self.activity)
+        logg.debug('recipient {}'.format(recipient))
         o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
         tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
+        price = fake.line_price()
+        v = DTELine(price, fake.product_name(), fake.line_product_number())
         o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.add_payment(DTEValue.PAY_CASH, price)
         o.commit()
 
         r = self.ctrl.get(DTEValue.DOC_CCFE)
