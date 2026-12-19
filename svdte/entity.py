@@ -493,8 +493,24 @@ class SelfEntity(TaxEntity):
 
         @param doc Document type to generate for, a `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
         @return The "Número de Contról" string for the next valid value.
-        """
+       """
         self.ctrl.next_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
+
+
+    def get_ctrl(self, doc, v=1):
+        """!Get a  "Número de Contról" for this emitter.
+
+        Will generate for an explicit serial value, or next valid value if explicit value is not given.
+
+        Does not advance the state.
+
+        @param doc Document type to generate for, a `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
+        @param v integer value that, if set, will generate the code for that specific serial value.
+        @return The "Número de Contról" string generated.
+        """
+        if self.ctrl == None:
+            return to_ctrl(doc, self.est, self.est_no, self.pos_no, v)
+        return self.ctrl.get(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
 
     def get_ctrl_str(self, doc, v=1):

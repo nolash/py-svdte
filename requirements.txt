@@ -6,3 +6,4 @@ wheepy==0.0.8a2
 usawa~=0.3.2
 num2words~=0.5.4
 shep~=0.4.0
+faker~=40.83.0

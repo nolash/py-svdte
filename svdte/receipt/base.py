@@ -1,6 +1,5 @@
-"""!External correspondance about DTE asset lifecycles.
-"""
 import enum
+from .base import ReceiptBase, ReceiptRender
 
 
 class ReceiptFlag(enum.IntEnum):
@@ -21,7 +20,7 @@ class ReceiptRender:
     def render(self, dte, render_mode=ReceiptFlag.PLAIN, extra=None):
         """!Renders a DTE.
 
-        The render mode decides what content should be part of the result, or'd together. For example, an SMS describing the time and date and amount of a purchase would have simply ReceiptFlag.PLAIN. Whereas a full email could have all four; `ReceiptType.PLAIN | ReceiptType.FORMATTED | ReceiptType.EXPORT | ReceiptType.PRINTABLE`
+        The render mode decides what content should be part of the result, or'd together. For example, an SMS describing the time and date and amount of a purchase would have simply ReceiptFlag.PLAIN. Whereas a full email could have all four; `ReceiptType.PLAIN` | `ReceiptType.FORMATTED` | `ReceiptType.EXPORT` | `ReceiptType.PRINTABLE`
 
         Extra data can be passed to the renderer. The interpretation of this extra data can have any form and is implementation dependent.
 
@@ -68,3 +67,5 @@ class ReceiptBase:
         @param render A rendeer 
         """
         return NotImplementedError() 
+
+

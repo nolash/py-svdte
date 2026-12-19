@@ -41,8 +41,6 @@ Information about emitters and recipients can be defined in and read from INI co
 It provides a number of library classes intended for end-user consumption, described in the "Concepts" section below.
 
 
-
-
 ## Concepts
 
 Two roles are defined, *emitter* and *recipient*. The former is the one sending the document, the latter is the one receiving the DTE. Note that there are DTE asset types that *reverse* the flow of value, such as *FSEE* (Factura Sujeto Excluido Electronico).
@@ -63,10 +61,13 @@ Two roles are defined, *emitter* and *recipient*. The former is the one sending 
 * `svdte.entity.TaxEntity`: A *recipient* registered with the fiscal authority. Inherits `Entity`. Can be generated from INI configuration.
 * `svdte.entity.SelfEntity`: A special `TaxEntity` for the user when emitting DTEs.
 * `svdte.context.Context`: Object containing details about the *emitter*. Can be generated from INI configuration.
-* `svdte.tax.Tax`: Used to calculate and accumulate tax splits when adding lines to an invoice.
+* `svdte.tax.Tax`: Used to calculate and accumulate tax splits for a single tax type when adding lines to an invoice.
+* `svdte.tax.TaxHeap`: Used to calculate and accumulate tax splits across all tax types when adding lines to an invoice.
 * `svdte.sign.SVFEApiSigner`: Provides signatures on DTE using the `svfe-api-signer`.
 * `svdte.submit.Submitter`: Provides submission of DTE to the Tax authority API. Also handles emailing of receipts.
 * `svdte.queue.ProcessingQueue`: Tracks the lifecycle of a DTE asset, through creation, signing submission and receipt sending. No tool implements the whole lifecycle yet.
+* `svdte.receipt.ReceiptBase`: Interface providing abstraction of communications services that can send notifications and messages about "completed" DTEs to interested parties.
+* `svdte.receipt.ReceiptRender`: A content renderer to pair with a `ReceiptBase` to generate suitable content for notification.
 * `svdte.store.Store`: Multi-backend store for application states (e.g. Número de Contról serial), created DTEs and imported content, indices, and anything else worth keeping track of.
  
 
@@ -172,3 +173,4 @@ The official vocabulary lists and schemas bundled with this project are assumed 
 The json data file (`svdte/data/catalogo_geo_dte_v2.json`) disambiguating administrative districts in El Salvador, written by Kevin Garcia (chivichi3143@github), is released under Public Domain Dedication and License (PDDL).
 
 Copyright of all original material in this project is held by Nodominium S.A.S. de C.V. (NRC 359042-9) in El Salvador, all rights reserved.
+

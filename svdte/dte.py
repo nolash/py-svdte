@@ -757,7 +757,7 @@ class DTE(RunningTotal, Exportable, Importable):
         @see `svdte.entity.SelfEntity.next`.
         @see `svdte.ctrl.Ctrl.next`.
         """
-        self.emit.next(self.typ)
+        self.emit.next_ctrl(self.typ)
 
 
     def __apply_sign_and_seal(self, o):

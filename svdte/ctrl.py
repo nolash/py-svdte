@@ -24,11 +24,12 @@ def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None):
         year = dt.year
     k += year.to_bytes(2, byteorder='big')
     v = int(doc.value[1])
-    k = v.to_bytes(2, byteorder='big')
+    k += v.to_bytes(1, byteorder='big')
     v = int(est.value[1])
-    k += v.to_bytes(2, byteorder='big')
+    k += v.to_bytes(1, byteorder='big')
+    k += eno.to_bytes(2, byteorder='big')
+    k += pno.to_bytes(2, byteorder='big')
     return k
-
 
 
 def to_ctrl_str(doc, est, eno, pno, serial, year=None):
@@ -59,6 +60,7 @@ class Ctrl:
     """
     def __init__(self, store):
         self.store = store
+
 
     # make sure a particular ctrl key exists
     def __ensure(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1):
