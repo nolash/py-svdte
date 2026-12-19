@@ -134,7 +134,8 @@ class ProcessingQueue:
         self.states.put(uu, v)
         self.cur = item
         self.states.next(uu)
-        self.__sign(item, dte, extra=extra)
+        self.__run(dte, extra=extra)
+        #self.__sign(item, dte, extra=extra)
 
 
     def resume(self, uu, extra=None):
@@ -147,27 +148,53 @@ class ProcessingQueue:
         @return False if already completed.
         """
         dte = self.store.get_dte(uu)
+        self.__run(dte, extra=extra)
+        
+
+    def __run(self, dte, extra=None):
+        uu = dte.get_uu()
         k = self.states.state(uu)
         v = self.states.match(k)
+
         if k == self.states.DONE:
             return False
         if 'BLOCK' in v[1]:
             raise QueueBlockError(uu)
 
-        fn = None
-        if k == self.states.FAILSIGN or k == self.states.NEW:
-            fn = self.__sign
-        elif k == self.states.FAILSUBMIT or k == self.states.SIGN:
-            fn = self.__submit
-        else:
-            fn = self.__aux
-        if 'DEFER' in v[1]:
-            self.states.change(uu, self.states.RETRY, self.states.DEFER)
-            self.states.sync()
         s = self.states.get(uu)
         o = QueueItem.imprt(uu, s)
-        return fn(o, dte, extra=extra)
 
+        while True:
+            if 'BLOCK' in v[1]:
+                raise QueueBlockError(uu)
+
+            if k & self.states.DEFER:
+                k = self.states.change(uu, self.states.RETRY, self.states.DEFER)
+                self.states.sync()
+
+            fn = None
+            if k & self.states.CALLBACK:
+                fn = self.__callback
+            elif k & self.states.SIGN:
+                fn = self.__sign
+            elif k & self.states.SUBMIT:
+                fn = self.__submit
+            else:
+                fn = self.__aux
+            r = fn(o, dte, extra=extra)
+            if r == False:
+                break
+
+            k = self.states.state(uu)
+            if k & self.states.RETRY:
+                self.states.unset(uu, self.states.RETRY)
+            if k & self.states.CALLBACK:
+                self.states.unset(uu, self.states.CALLBACK)
+            k = self.states.next(uu)
+            self.states.sync()
+
+            if k == self.states.DONE:
+                return True
 
     def __sign(self, item, dte, extra=None):
         k = item.get_uu()
@@ -184,8 +211,6 @@ class ProcessingQueue:
             self.states.replace(k, r)
             self.states.move(k, self.states.CALLBACKSIGN)
             self.states.sync()
-        #return self.__submit(item, dte)
-        return self.__callback(item, dte, extra=extra)
 
 
     def __callback(self, item, dte, extra=None):
@@ -207,9 +232,6 @@ class ProcessingQueue:
             if not fn(item, dte, s, extra=extra):
                 return False
             item.callback_release()
-        self.states.unset(uu, self.states.CALLBACK)
-        self.states.next(uu)
-        self.states.sync()
 
 
     def __submit(self, item, dte, extra=None):
@@ -231,15 +253,11 @@ class ProcessingQueue:
             self.states.replace(k, r)
             self.states.move(k, self.states.CALLBACKSUBMIT)
             self.states.sync()
-        return self.__callback(item, dte, 'submit', extra=extra)
+        #return self.__callback(item, dte, 'submit', extra=extra)
 
 
-    def __copies(self, item):
-        return False
-
-
-    def __aux(self, item):
-        return False
+    def __aux(self, item, dte, extra=None):
+        return True
 
 
 class QueueItem:

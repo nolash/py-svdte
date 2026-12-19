@@ -128,7 +128,8 @@ class TestQueue(unittest.TestCase):
         self.store.put_dte(o)
 
         signer = MockSigner()
-        q = ProcessingQueue(self.cfg, self.store, signer, aux_states=['foo', 'bar'], trace=True)
+        submitter = MockSubmitter()
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux_states=['foo', 'bar'], trace=True)
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
         q.start(o.get_uu())
