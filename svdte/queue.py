@@ -53,7 +53,7 @@ class ProcessingQueue:
     @todo Use context instead of cfg
     @todo Provide explicit "noop" handlers to replace any steps that should be skipped.
     """
-    def __init__(self, cfg, store, signer, submitter=None, factory=None, trace=False, aux_states=[]):
+    def __init__(self, cfg, store, signer, submitter=None, factory=None, trace=False, aux=[]):
         if cfg.get('QUEUE_TYPE').casefold() != 'fs':
             raise NotImplementedError('Only filesystem store is supported')
         path = cfg.get('QUEUE_BASE')
@@ -62,20 +62,23 @@ class ProcessingQueue:
             self.factory = SimpleFileStoreFactory(path).add
         else:
             self.factory = store_factory(path)
-        c = 8 + len(aux_states)
+        c = 8 + len(aux)
         self.states = PersistedState(self.factory, c, event_callback=self.__apply_event)
         self.states.add('sign')
         self.states.add('submit')
-        for v in aux_states:
-            if not is_queue_name(v):
-                raise ValueError('invalid queue name: {}'.format(v))
-            self.states.add(v)
+        self.auxes = {}
+        for v in aux:
+            k = v.state_name()
+            if not is_queue_name(k):
+                raise ValueError('invalid queue name: {}'.format(k))
+            self.states.add(k)
+            self.auxes[k] = v
         self.states.add('done')
         self.states.add('defer')
         self.states.add('retry')
         self.states.add('block')
         self.states.add('callback')
-        for k in ['sign', 'submit'] + aux_states:
+        for k in ['sign', 'submit'] + list(self.auxes.keys()):
             v = getattr(self.states, k.upper())
             k = k.casefold()
             self.states.alias('fail' + k, self.states.DEFER | v)
@@ -215,9 +218,8 @@ class ProcessingQueue:
 
     def __callback(self, item, dte, extra=None):
         uu = item.get_uu()
+        # TODO: shep should have a better way of doing this
         st = self.states.state(uu)
-        if not self.states.match(st, self.states.CALLBACK):
-            raise QueueSequenceError(uu)
         v = 1
         while True:
             if st & v:
@@ -230,6 +232,7 @@ class ProcessingQueue:
                 break
             fn = self.callbacks[i]
             if not fn(item, dte, s, extra=extra):
+                self.states.set(uu, self.states.DEFER)
                 return False
             item.callback_release()
         self.states.unset(uu, self.states.CALLBACK)

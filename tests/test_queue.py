@@ -52,6 +52,16 @@ class MockFailSubmitter:
         return None
 
 
+class MockAux:
+
+    def __init__(self, name):
+        self.name = name
+
+
+    def state_name(self):
+        return self.name
+
+
 class MockCallback:
 
     def __init__(self, label, match_state=None):
@@ -63,7 +73,6 @@ class MockCallback:
 
     def callback(self, item, dte, state_name, extra=None):
         if self.match_state != None:
-            logg.debug('try state name {}'.format(state_name))
             if state_name not in self.match_state:
                 return True
         self.count += 1
@@ -85,8 +94,6 @@ class TestQueue(unittest.TestCase):
         ctrl = Ctrl(store)
         self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity, ctrl=ctrl)
         self.queue_path = tempfile.mkdtemp()
-        #self.store_path = tempfile.mkdtemp()
-        #self.cfg.add(self.store_path, 'STORE_BASE', exists_ok=True)
         self.cfg = load_config(config_path)
         self.cfg.add(self.queue_path, 'QUEUE_BASE', exists_ok=True)
         self.store = Store(None, typ=StoreType.MEM)
@@ -94,8 +101,7 @@ class TestQueue(unittest.TestCase):
 
     
     def tearDown(self):
-        #shutil.rmtree(self.path)
-        pass
+        shutil.rmtree(self.queue_path)
 
 
     def test_queue_new(self):
@@ -116,7 +122,9 @@ class TestQueue(unittest.TestCase):
 
     def test_queue_custom(self):
         signer = MockSigner()
-        q = ProcessingQueue(self.cfg, self.store, signer, aux_states=['foo', 'bar'], trace=True)
+        foo = MockAux('foo')
+        bar = MockAux('bar')
+        q = ProcessingQueue(self.cfg, self.store, signer, aux=[foo, bar], trace=True)
         self.assertEqual(q.states.name(4), 'FOO')
        
 
@@ -134,7 +142,9 @@ class TestQueue(unittest.TestCase):
 
         signer = MockSigner()
         submitter = MockSubmitter()
-        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux_states=['foo', 'bar'], trace=True)
+        foo = MockAux('foo')
+        bar = MockAux('bar')
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux=[foo, bar], trace=True)
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
         q.start(o.get_uu())
