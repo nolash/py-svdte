@@ -9,9 +9,14 @@ from shep.persist import PersistedState
 
 from svdte.dte import DTE
 from svdte.store import dte_key
+from svdte.error import QueueSequenceError
 
 logg = logging.getLogger('queue')
 
+
+## @private
+def is_queue_name(s):
+    return isinstance(s, str)
 
 # TODO: general, move paths to cfg
 class ProcessingQueue:
@@ -24,8 +29,9 @@ class ProcessingQueue:
     The discrete processing steps to be executed in the queue are:
 
     * **sign** - Sign the DTE with the signer.
+    * **prercpt** - Send a notificiation/receipt to one or more interested parties of the signed DTE.
     * **submit** - Submit the DTE to the tax authority.
-    * **rcpt** - Send a notificiation/receipt to one or more interested parties.
+    * **postrcpt** - Send a notificiation/receipt to one or more interested parties of the signed and submitted DTE.
     * **aux** - Any additional custom steps to be completed provided by the library user.
     * **done** - All processing steps have been completed.
 
@@ -47,7 +53,7 @@ class ProcessingQueue:
     @todo Use context instead of cfg
     @todo Provide explicit "noop" handlers to replace any steps that should be skipped.
     """
-    def __init__(self, cfg, store, signer, submitter=None, factory=None, trace=False):
+    def __init__(self, cfg, store, signer, submitter=None, factory=None, trace=False, aux_states=[]):
         if cfg.get('QUEUE_TYPE').casefold() != 'fs':
             raise NotImplementedError('Only filesystem store is supported')
         path = cfg.get('QUEUE_BASE')
@@ -56,38 +62,42 @@ class ProcessingQueue:
             self.factory = SimpleFileStoreFactory(path).add
         else:
             self.factory = store_factory(path)
-        self.states = PersistedState(self.factory, 8, default_state='new', event_callback=self.__apply_event)
+        c = 8 + len(aux_states)
+        self.states = PersistedState(self.factory, c, event_callback=self.__apply_event)
         self.states.add('sign')
         self.states.add('submit')
-        self.states.add('rcpt')
-        self.states.add('aux')
+        for v in aux_states:
+            if not is_queue_name(v):
+                raise ValueError('invalid queue name: {}'.format(v))
+            self.states.add(v)
         self.states.add('done')
         self.states.add('defer')
         self.states.add('retry')
-        self.states.alias('failsign', self.states.DEFER | self.states.SIGN)
-        self.states.alias('retrysign', self.states.RETRY | self.states.SIGN)
-        self.states.alias('failsubmit', self.states.DEFER | self.states.SUBMIT)
-        self.states.alias('retrysubmit', self.states.RETRY | self.states.SUBMIT)
-        self.states.alias('failrcpt', self.states.DEFER | self.states.RCPT)
-        self.states.alias('retryrcpt', self.states.RETRY | self.states.RCPT)
-        self.states.alias('failaux', self.states.DEFER | self.states.AUX)
-        self.states.alias('retryaux', self.states.RETRY | self.states.AUX)
+        self.states.add('block')
+        self.states.add('callback')
+        for k in ['sign', 'submit'] + aux_states:
+            v = getattr(self.states, k.upper())
+            k = k.casefold()
+            self.states.alias('fail' + k, self.states.DEFER | v)
+            self.states.alias('retry' + k, self.states.RETRY | v)
+            self.states.alias('block' + k, self.states.BLOCK | v)
+            self.states.alias('callback' + k, self.states.CALLBACK | v)
         self.states.sync()
         self.trace = trace
         self.cfg = cfg
         self.cur = None
         self.signer = signer
         self.submitter = submitter
-        self.notifier = {}
+        self.callbacks = []
         self.store = store
         logg.debug('processing queue in ' + path)
 
 
-    def add_notifier(self, notifier, label=None):
+    def add_callback(self, callback, label=None):
         if label == None:
-            label = str(notifier)
-        self.notifier[label] = notifier
-
+            label = str(callback)
+        self.callbacks.append(callback)
+        
 
     def __apply_event(self, k, oldstate, newstate):
         """!Callback for handling state transitions.
@@ -105,7 +115,7 @@ class ProcessingQueue:
         return True
         
 
-    def start(self, uu):
+    def start(self, uu, extra=None):
         """!Start processing of a queue item.
 
         The DTE asset matching the identifier will be retrieved from the store. 
@@ -119,14 +129,15 @@ class ProcessingQueue:
         if self.states.get(uu) != None:
             raise FileExistsError()
         dte = self.store.get_dte(uu)
-        item = QueueItem(uu)
+        item = QueueItem(uu, callback_count=len(self.callbacks))
         v = item.export()
         self.states.put(uu, v)
         self.cur = item
-        self.__sign(item, dte)
+        self.states.next(uu)
+        self.__sign(item, dte, extra=extra)
 
 
-    def resume(self, uu):
+    def resume(self, uu, extra=None):
         """!Continue processing a queue item.
 
         Will not retrieve a DTE asset not previously queued.
@@ -140,30 +151,30 @@ class ProcessingQueue:
         v = self.states.match(k)
         if k == self.states.DONE:
             return False
+        if 'BLOCK' in v[1]:
+            raise QueueBlockError(uu)
 
         fn = None
         if k == self.states.FAILSIGN or k == self.states.NEW:
             fn = self.__sign
         elif k == self.states.FAILSUBMIT or k == self.states.SIGN:
             fn = self.__submit
-        elif k == self.states.FAILRCPT or k == self.states.SUBMIT:
-            fn = self.__copies
-        elif k == self.states.FAILAUX or k == self.states.RCPT:
-            fn = self.__aux
         else:
-            raise AttributeError('invalid resume state: ' + self.states.name(k))
+            fn = self.__aux
         if 'DEFER' in v[1]:
             self.states.change(uu, self.states.RETRY, self.states.DEFER)
+            self.states.sync()
         s = self.states.get(uu)
         o = QueueItem.imprt(uu, s)
-        return fn(o, dte)
+        return fn(o, dte, extra=extra)
 
 
-    def __sign(self, item, dte):
+    def __sign(self, item, dte, extra=None):
         k = item.get_uu()
         v = self.signer.sign(dte)
         if v == None:
             self.states.move(k, self.states.FAILSIGN)
+            self.states.sync()
             return False
         else:
             dte.set_sign(v)
@@ -171,11 +182,37 @@ class ProcessingQueue:
             r = item.export()
             logg.debug('after sign export {}'.format(r))
             self.states.replace(k, r)
-            self.states.move(k, self.states.SUBMIT)
-        return self.__submit(item, dte)
+            self.states.move(k, self.states.CALLBACKSIGN)
+            self.states.sync()
+        #return self.__submit(item, dte)
+        return self.__callback(item, dte, extra=extra)
 
 
-    def __submit(self, item, dte):
+    def __callback(self, item, dte, extra=None):
+        uu = item.get_uu()
+        st = self.states.state(uu)
+        if not self.states.match(st, self.states.CALLBACK):
+            raise QueueSequenceError(uu)
+        v = 1
+        while True:
+            if self.states.match(st, v):
+                break
+            v <<= 1
+        s = self.states.name(v)
+        while True:
+            i = item.callback_lock()
+            if i == -1:
+                break
+            fn = self.callbacks[i]
+            if not fn(item, dte, s, extra=extra):
+                return False
+            item.callback_release()
+        self.states.unset(uu, self.states.CALLBACK)
+        self.states.next(uu)
+        self.states.sync()
+
+
+    def __submit(self, item, dte, extra=None):
         if self.submitter == None:
             return False
         k = item.get_uu()
@@ -184,6 +221,7 @@ class ProcessingQueue:
         v = self.submitter.put_signed(dte, sig, pw=pw)
         if v == None:
             self.states.move(k, self.states.FAILSUBMIT)
+            self.states.sync()
             return False
         else:
             dte.set_seal(v)
@@ -191,8 +229,9 @@ class ProcessingQueue:
             r = item.export()
             logg.debug('after submit export {}'.format(r))
             self.states.replace(k, r)
-            self.states.move(k, self.states.RCPT)
-        return self.__copies(item)
+            self.states.move(k, self.states.CALLBACKSUBMIT)
+            self.states.sync()
+        return self.__callback(item, dte, 'submit', extra=extra)
 
 
     def __copies(self, item):
@@ -216,7 +255,7 @@ class QueueItem:
     ## Maximum millisecond delay between retries.
     max_backoff_ms = 60000
 
-    def __init__(self, uu):
+    def __init__(self, uu, callback_count=0):
         # verify dte schema and serialize
         #s = dte.export()
         #o = DTE.imprt(s)
@@ -231,6 +270,9 @@ class QueueItem:
         self.copies = []
         self.dtnext = None
         self.fails = 0
+        self.__callback_count = callback_count
+        self.__callback_step = 0
+        self.__callback_busy = False
         #self.set_sign = self.dte.set_sign
         #self.set_submit = self.dte.set_seal
 
@@ -242,6 +284,38 @@ class QueueItem:
         """
         return self.k
 
+
+    def callback_lock(self):
+        """!Called by `ProcessingQueue` before execution of a callback.
+
+        Returns the index of the step being executed, or -1 if no further steps exist.
+       
+        The returned value is use to select the callback to execute.
+
+        @return callback integer index to execute.
+        """
+        if not self.__callback_busy:
+            if self.__callback_count == self.__callback_step:
+                self.__callback_step = 0
+                self.__callback_busy = False
+                return -1
+            self.__callback_busy = True
+        else:
+            logg.debug('lock on callback busy, retry')
+        return self.__callback_step
+
+
+    def callback_release(self):
+        """!Called by `ProcessingQueue` after successful execution of a callback.
+
+        @return True if callback step was locked, False if not,
+        """
+        if self.__callback_step == -1:
+            return False
+        self.__callback_step += 1
+        self.__callback_busy = False
+        return True
+    
 
     @staticmethod
     def deserialize_for(uu, o):

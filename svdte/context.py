@@ -5,6 +5,8 @@ import os
 from .entity import SelfEntity
 from .loc import DomesticLocation
 from .config import load_config
+from .store import Store
+from .queue import ProcessingQueue
 
 
 class Context:
@@ -20,12 +22,13 @@ class Context:
 #        self.signer = None
         self.rcpt = None
         self.cfg = cfg
+
         self.rundir = cfg.get('SYS_RUNDIR')
         if self.rundir == None or len(self.rundir) == 0:
             self.rundir = os.path.join('/run/user/', str(os.getuid()), 'py-svdte')
         os.makedirs(self.rundir, exist_ok=True)
 
-
+       
     def nit(self):
         return self.o.nit
 
@@ -37,7 +40,8 @@ class Context:
     def get_cfg(self, k):
         return self.cfg.get(k)
 
-
+    
+    @staticmethod
     def from_config_path(config_dir='.config'):
         """!Instantiate emitter from configuration file.
 
@@ -107,3 +111,30 @@ class Context:
 
     def __str__(self):
         return "DTEContext with " + str(self.o)
+
+
+class StatefulContext(Context):
+
+    def __init__(self, entity, cfg, signer, submit=None, pre_notifier=None, post_notifier=None):
+        super(StatefulContext, self).__init__(entity, cfg=cfg)
+
+        self.signer = signer
+        self.submitter = submitter
+        self.pre_notifier = pre_notifier
+        self.post_notifier = post_notifier
+
+        if len(self.cfg.get('STORE_BASE')) == 0:
+            fp = os.path.join('.', '.svdte/store')
+            fp = os.path.realpath(fp)
+            os.makedirs(fp, exist_ok=True)
+            self.cfg.add(fp, 'STORE_BASE', exists_ok=True)
+        typ = getattr(StoreType, self.cfg.get('STORE_TYPE'))
+        self.store = Store(fp, typ=typ)
+                         
+        if len(self.cfg.get('QUEUE_BASE')) == 0:
+            fp = os.path.join('.', '.svdte/queue')
+            fp = os.path.realpath(fp)
+            os.makedirs(fp, exist_ok=True)
+            self.cfg.add(fp, 'QUEUE_BASE', exists_ok=True)
+        typ = getattr(StoreType, self.cfg.get('QUEUE_TYPE'))
+        self.queue = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)

@@ -17,6 +17,8 @@ from svdte.tax import Tax
 from svdte.config import load_config
 from svdte.ctrl import Ctrl
 from svdte.store import Store, StoreType
+from svdte.context import Context
+from svdte.testutil import dte_mock
 
 
 test_path = os.path.realpath(os.path.dirname(__file__))
@@ -48,6 +50,24 @@ class MockFailSubmitter:
 
     def put_signed(self, dte, signed_blob, pw=None, submid_id=0):
         return None
+
+
+class MockCallback:
+
+    def __init__(self, label):
+        self.count = 0
+        self.last_item = None
+        self.label = label
+
+
+    def callback(self, item, dte, state_name, extra=None):
+        self.count += 1
+        logg.debug('callback {} - {}: {} {}'.format(self.label, self.count, item, state_name))
+        return True
+
+
+    def __str__(self):
+        return self.label
 
 
 class TestQueue(unittest.TestCase):
@@ -87,6 +107,31 @@ class TestQueue(unittest.TestCase):
         #item = QueueItem(o)
         #q.new(item)
         item = q.start(o.get_uu())
+
+
+    def test_queue_custom(self):
+        signer = MockSigner()
+        q = ProcessingQueue(self.cfg, self.store, signer, aux_states=['foo', 'bar'], trace=True)
+        self.assertEqual(q.states.name(4), 'FOO')
+       
+
+    def test_queue_callbacks(self):
+        ctx = Context(self.emitter, cfg=self.cfg)
+        cb_foo = MockCallback('foo')
+        cb_bar = MockCallback('bar')
+        #recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
+        o = dte_mock(ctx, DTEValue.DOC_CCFE)
+        #tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
+        #v = DTELine(12.123421, 'Very unhealthy food', '42')
+        #o.add_line(v)
+        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        self.store.put_dte(o)
+
+        signer = MockSigner()
+        q = ProcessingQueue(self.cfg, self.store, signer, aux_states=['foo', 'bar'], trace=True)
+        q.add_callback(cb_foo.callback)
+        q.add_callback(cb_bar.callback)
+        q.start(o.get_uu())
 
 
     def test_queue_submit(self):
