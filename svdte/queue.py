@@ -187,14 +187,14 @@ class ProcessingQueue:
 
             k = self.states.state(uu)
             if k & self.states.RETRY:
-                self.states.unset(uu, self.states.RETRY)
-            if k & self.states.CALLBACK:
-                self.states.unset(uu, self.states.CALLBACK)
-            k = self.states.next(uu)
+                k = self.states.unset(uu, self.states.RETRY)
+            if self.states.is_pure(k):
+                k = self.states.next(uu)
             self.states.sync()
 
             if k == self.states.DONE:
                 return True
+
 
     def __sign(self, item, dte, extra=None):
         k = item.get_uu()
@@ -220,7 +220,7 @@ class ProcessingQueue:
             raise QueueSequenceError(uu)
         v = 1
         while True:
-            if self.states.match(st, v):
+            if st & v:
                 break
             v <<= 1
         s = self.states.name(v)
@@ -232,6 +232,8 @@ class ProcessingQueue:
             if not fn(item, dte, s, extra=extra):
                 return False
             item.callback_release()
+        self.states.unset(uu, self.states.CALLBACK)
+        self.states.sync()
 
 
     def __submit(self, item, dte, extra=None):
@@ -273,13 +275,7 @@ class QueueItem:
     ## Maximum millisecond delay between retries.
     max_backoff_ms = 60000
 
-    def __init__(self, uu, callback_count=0):
-        # verify dte schema and serialize
-        #s = dte.export()
-        #o = DTE.imprt(s)
-        #self.o = o.serialize()
-        #self.dte = dte
-        #self.k = dte.get_uu()
+    def __init__(self, uu, callback_count=0, callback_step=0):
         self.k = uu
         self.eml = None
         self.ev = []
@@ -289,10 +285,8 @@ class QueueItem:
         self.dtnext = None
         self.fails = 0
         self.__callback_count = callback_count
-        self.__callback_step = 0
+        self.__callback_step = callback_step
         self.__callback_busy = False
-        #self.set_sign = self.dte.set_sign
-        #self.set_submit = self.dte.set_seal
 
 
     def get_uu(self):
@@ -342,9 +336,7 @@ class QueueItem:
         @param uu The "Código de Generación" for the DTE asset this queue item (the key in the queue store).
         @param o The serialized `QueueItem` object to connect to the `uu` (the value in the queue store).
         """
-        #        dte = DTE.deserialize(o['dte'])
-        #r = QueueItem(dte)
-        r = QueueItem(uu)
+        r = QueueItem(uu, callback_count=o['callback_count'], callback_step=o['callback_step'])
         r.eml = o['rcpt_email']
         for v in o['copies']:
             r.append(self.copies, v)
@@ -359,11 +351,12 @@ class QueueItem:
         @return The `QueueItem` as dict.
         """
         o = {
-                #'dte': self.dte.serialize(include_certifications=True),
                 'rcpt_email': self.eml,
                 'copies': self.copies,
                 'last_error': self.get_last_err(),
                 'trace': self.ev,
+                'callback_count': self.__callback_count,
+                'callback_step': self.__callback_step,
                 }
         return o
 
@@ -406,3 +399,7 @@ class QueueItem:
         if not isinstance(v, str):
             raise ValueError('event must be string')
         self.ev.append('{} {}'.format(datetime.datetime.now(datetime.timezone.utc), v))
+
+
+    def __repr__(self):
+        return 'queueitem {} {}'.format(self.get_uu(), self.__callback_count)

@@ -54,13 +54,18 @@ class MockFailSubmitter:
 
 class MockCallback:
 
-    def __init__(self, label):
+    def __init__(self, label, match_state=None):
         self.count = 0
         self.last_item = None
         self.label = label
+        self.match_state = match_state
 
 
     def callback(self, item, dte, state_name, extra=None):
+        if self.match_state != None:
+            logg.debug('try state name {}'.format(state_name))
+            if state_name not in self.match_state:
+                return True
         self.count += 1
         logg.debug('callback {} - {}: {} {}'.format(self.label, self.count, item, state_name))
         return True
@@ -118,7 +123,7 @@ class TestQueue(unittest.TestCase):
     def test_queue_callbacks(self):
         ctx = Context(self.emitter, cfg=self.cfg)
         cb_foo = MockCallback('foo')
-        cb_bar = MockCallback('bar')
+        cb_bar = MockCallback('bar', match_state=['SUBMIT'])
         #recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
         #tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
@@ -133,6 +138,8 @@ class TestQueue(unittest.TestCase):
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
         q.start(o.get_uu())
+        self.assertEqual(cb_foo.count, 2)
+        self.assertEqual(cb_bar.count, 1)
 
 
     def test_queue_submit(self):
