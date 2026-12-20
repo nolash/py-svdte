@@ -69,6 +69,6 @@ def ident_from_config(cfg):
     s = cfg.get('IDENT_TYP')
     if s == None:
         return None
-    ident_typ = getattr(DTEValue, s)
+    ident_typ = getattr(DTEValue, s.upper())
     ident_uid = cfg.get('IDENT_UID')
     return Ident(ident_typ, ident_uid)

@@ -18,6 +18,7 @@ logg = logging.getLogger('queue')
 def is_queue_name(s):
     return isinstance(s, str)
 
+
 # TODO: general, move paths to cfg
 class ProcessingQueue:
     """!Handles processing states of all DTE assets to be post-processed after creation.
@@ -29,9 +30,7 @@ class ProcessingQueue:
     The discrete processing steps to be executed in the queue are:
 
     * **sign** - Sign the DTE with the signer.
-    * **prercpt** - Send a notificiation/receipt to one or more interested parties of the signed DTE.
     * **submit** - Submit the DTE to the tax authority.
-    * **postrcpt** - Send a notificiation/receipt to one or more interested parties of the signed and submitted DTE.
     * **aux** - Any additional custom steps to be completed provided by the library user.
     * **done** - All processing steps have been completed.
 
@@ -39,8 +38,10 @@ class ProcessingQueue:
 
     * **defer** - Step failed and is temporarily halted. By default no intervention is needed.
     * **retry** - A previously halted step is being retried.
+    * **block** - Critical error, manual intervention needed.
+    * **callback** - Processing per-item callback stack.
 
-    After successful processing step, the queue item will carry the state of the next step immediately. For example, when `sign` has been successfully completed, the item state will be `submit`. There is no separate state modifier for before, during and after processing a step for the first time.
+    After successful processing step, the queue item will proceed to carry the state of the next step immediately. For example, when `sign` has been successfully completed, the item state will be `submit`. There is no separate state modifier for before, during and after processing a step for the first time.
 
     Queue processing will halt if helper objects are not passed to the constructor. For example, submission will only happen if the "submitter" instance has been provided. Any consecutive steps will be on hold aswell until previous processing step has been completed.
 
@@ -96,9 +97,26 @@ class ProcessingQueue:
         logg.debug('processing queue in ' + path)
 
 
-    def add_callback(self, callback, label=None):
-        if label == None:
-            label = str(callback)
+    def add_callback(self, callback):
+        """!Add a callback function to be called after every state execution.
+
+        The signature of the callback function must be:
+            
+            callback(item, dte, state, extra=None)
+
+        * item is the `QueueItem` callback is being called on.
+        * dte is the `svdte.dte.DTE` bound to the `QueueItem`.
+        * state is the textual name of the state having been processed.
+        * extra is the application-defined custom parameter passed through the whole queue sequence.
+
+        A callback should return `False` to signal insufficient execution, which will cause the callback to be retried with exponential backoff, like any other state. If `True` is returned, the queue will continue to the next callback, or the next state if there are no callbacks remaining.
+        
+        Exceptions thrown by callbacks will be caught, and the queue will be set in a **BLOCK** state, whereupon manual intervention will be needed. Use with care!
+
+        This method will not detect duplicates nor check the function in any way prior to executing it in the queue.
+
+        @param callback function to register
+        """
         self.callbacks.append(callback)
         
 
@@ -116,7 +134,16 @@ class ProcessingQueue:
         @todo Currently noop, always allows.
         """
         return True
-        
+       
+
+    def add(self, uu, extra=None):
+        """!
+        """
+        dte = self.store.get_dte(uu)
+        item = QueueItem(uu, callback_count=len(self.callbacks), extra=extra)
+        v = item.export()
+        self.states.put(uu, v)
+
 
     def start(self, uu, extra=None):
         """!Start processing of a queue item.
@@ -129,16 +156,14 @@ class ProcessingQueue:
         @exception FileNotFoundError No match in store for the DTE identifier.
         @exception FileExistsError DTE is already in queue.
         """
-        if self.states.get(uu) != None:
-            raise FileExistsError()
         dte = self.store.get_dte(uu)
-        item = QueueItem(uu, callback_count=len(self.callbacks))
-        v = item.export()
-        self.states.put(uu, v)
-        self.cur = item
-        self.states.next(uu)
+        v = self.states.get(uu)
+        if v == None:
+            raise FileNotFoundError()
+        o = QueueItem.imprt(uu, v)
+        if self.states.state(uu) == self.states.NEW:
+            self.states.next(uu)
         self.__run(dte, extra=extra)
-        #self.__sign(item, dte, extra=extra)
 
 
     def resume(self, uu, extra=None):
@@ -184,7 +209,17 @@ class ProcessingQueue:
                 fn = self.__submit
             else:
                 fn = self.__aux
-            r = fn(o, dte, extra=extra)
+            r = False
+            try:
+                r = fn(o, dte, extra=extra)
+            except Exception as e:
+                logg.error('entering blocked state after callback exception: {}'.format(e))
+                #self.states.unset(uu, self.states.DEFER)
+                #self.states.unset(uu, self.states.CALLBACK)
+                #self.states.unset(uu, self.states.RETRY)
+                self.states.change(uu, self.states.BLOCK, self.states.DEFER | self.states.CALLBACK | self.states.RETRY)
+                self.states.sync()
+
             if r == False:
                 break
 
@@ -231,7 +266,8 @@ class ProcessingQueue:
             if i == -1:
                 break
             fn = self.callbacks[i]
-            if not fn(item, dte, s, extra=extra):
+            r = fn(item, dte, s, extra=extra)
+            if not r:
                 self.states.set(uu, self.states.DEFER)
                 return False
             item.callback_release()
@@ -258,7 +294,6 @@ class ProcessingQueue:
             self.states.replace(k, r)
             self.states.move(k, self.states.CALLBACKSUBMIT)
             self.states.sync()
-        #return self.__callback(item, dte, 'submit', extra=extra)
 
 
     def __aux(self, item, dte, extra=None):
@@ -278,15 +313,16 @@ class QueueItem:
     ## Maximum millisecond delay between retries.
     max_backoff_ms = 60000
 
-    def __init__(self, uu, callback_count=0, callback_step=0):
+    def __init__(self, uu, callback_count=0, callback_step=0, extra=None):
         self.k = uu
         self.eml = None
         self.ev = []
         self.sign = None
         self.seal = None
-        self.copies = []
         self.dtnext = None
+        self.extra = extra
         self.fails = 0
+        self.submission_id = None
         self.__callback_count = callback_count
         self.__callback_step = callback_step
         self.__callback_busy = False
@@ -339,10 +375,8 @@ class QueueItem:
         @param uu The "Código de Generación" for the DTE asset this queue item (the key in the queue store).
         @param o The serialized `QueueItem` object to connect to the `uu` (the value in the queue store).
         """
-        r = QueueItem(uu, callback_count=o['callback_count'], callback_step=o['callback_step'])
+        r = QueueItem(uu, callback_count=o['callback_count'], callback_step=o['callback_step'], extra=o['extra'])
         r.eml = o['rcpt_email']
-        for v in o['copies']:
-            r.append(self.copies, v)
         for v in o['trace']:
             r.append(self.ev, v)
         return r
@@ -355,9 +389,10 @@ class QueueItem:
         """
         o = {
                 'rcpt_email': self.eml,
-                'copies': self.copies,
+                'submission_id': self.submission_id,
                 'last_error': self.get_last_err(),
                 'trace': self.ev,
+                'extra': self.extra,
                 'callback_count': self.__callback_count,
                 'callback_step': self.__callback_step,
                 }

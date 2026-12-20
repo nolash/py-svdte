@@ -115,8 +115,7 @@ class TestQueue(unittest.TestCase):
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)
 
-        #item = QueueItem(o)
-        #q.new(item)
+        q.add(o.get_uu())
         item = q.start(o.get_uu())
 
 
@@ -132,11 +131,7 @@ class TestQueue(unittest.TestCase):
         ctx = Context(self.emitter, cfg=self.cfg)
         cb_foo = MockCallback('foo')
         cb_bar = MockCallback('bar', match_state=['SUBMIT'])
-        #recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
-        #tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        #v = DTELine(12.123421, 'Very unhealthy food', '42')
-        #o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)
 
@@ -147,6 +142,7 @@ class TestQueue(unittest.TestCase):
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux=[foo, bar], trace=True)
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
+        q.add(o.get_uu())
         q.start(o.get_uu())
         self.assertEqual(cb_foo.count, 2)
         self.assertEqual(cb_bar.count, 1)
@@ -164,8 +160,7 @@ class TestQueue(unittest.TestCase):
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)
 
-        #item = QueueItem(o)
-        #q.new(item)
+        q.add(o.get_uu())
         item = q.start(o.get_uu())
 
 
@@ -181,8 +176,7 @@ class TestQueue(unittest.TestCase):
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)
 
-        #item = QueueItem(o)
-        #q.new(item)
+        q.add(o.get_uu())
         item = q.start(o.get_uu())
 
 
@@ -198,8 +192,7 @@ class TestQueue(unittest.TestCase):
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)
 
-        #item = QueueItem(o)
-        #q.new(item)
+        q.add(o.get_uu())
         item = q.start(o.get_uu())
 
 
@@ -216,8 +209,7 @@ class TestQueue(unittest.TestCase):
         self.store.put_dte(o)
         uu = o.get_uu()
 
-        #item = QueueItem(o)
-        #q.new(item)
+        q.add(o.get_uu())
         item = q.start(o.get_uu())
 
         submitter = MockSubmitter()

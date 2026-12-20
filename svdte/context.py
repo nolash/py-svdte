@@ -5,8 +5,9 @@ import os
 from .entity import SelfEntity
 from .loc import DomesticLocation
 from .config import load_config
-from .store import Store
+from .store import Store, StoreType
 from .queue import ProcessingQueue
+from .ctrl import Ctrl
 
 
 class Context:
@@ -17,9 +18,6 @@ class Context:
     """
     def __init__(self, entity, cfg=None):
         self.o = entity
-#        self.submitter = None
-#        self.copier = None
-#        self.signer = None
         self.rcpt = None
         self.cfg = cfg
 
@@ -27,6 +25,12 @@ class Context:
         if self.rundir == None or len(self.rundir) == 0:
             self.rundir = os.path.join('/run/user/', str(os.getuid()), 'py-svdte')
         os.makedirs(self.rundir, exist_ok=True)
+
+        self.store = None
+        self.queue = None
+        self.signer = None
+        self.submitter = None
+        self.notifier = None
 
        
     def nit(self):
@@ -40,7 +44,11 @@ class Context:
     def get_cfg(self, k):
         return self.cfg.get(k)
 
-    
+
+    def override_cfg(self, k, v):
+        return self.cfg.get(v, k, exists_ok=True)
+
+   
     @staticmethod
     def from_config_path(config_dir='.config'):
         """!Instantiate emitter from configuration file.
@@ -52,6 +60,26 @@ class Context:
         o = SelfEntity.from_config(cfg)
         ctx = Context(o, cfg=cfg)
         return ctx
+
+      
+    def load_store(self):
+        v = self.cfg.get('STORE_BASE')
+        if not v:
+            raise AttributeError('invalid store configuration')
+        s = self.cfg.get('STORE_TYPE')
+        typ = getattr(StoreType, s.upper())
+        store = Store(v, typ=typ)
+        self.set_store(store)
+
+
+    def load_queue(self):
+        if self.store == None:
+            self.load_store()
+        if not self.cfg.get('QUEUE_BASE'):
+            raise AttributeError('invalid queue configuration')
+        s = self.cfg.get('QUEUE_TYPE')
+        queue = ProcessingQueue(self.cfg, self.store, self.signer, submitter=self.submitter, trace=self.cfg.get('SYS_DEBUG'))
+        self.set_queue(queue)
 
 
     def emitter(self):
@@ -80,34 +108,52 @@ class Context:
         return self.rcpt
 
 
-
     def set_activity_type(self, typ):
         self.o.use_activity(typ)
-#
-#
-#    def set_signer(self, signer):
-#        self.signer = signer
-#
-#
-#    def get_signer(self):
-#        return self.signer
-#
-#
-#    def set_submitter(self, submitter):
-#        self.submitter = submitter
-#
-#
-#    def get_submitter(self):
-#        return self.submitter
-#
-#
-#    def set_copier(self, copier):
-#        self.copier = copier 
-#
-#
-#    def get_copier(self):
-#        return self.copier
-#
+
+
+    def set_signer(self, signer):
+        if self.signer != None:
+            if force:
+                logg.warning('signer already set and force not set')
+                return
+        self.signer = signer
+
+
+    def set_submitter(self, submitter, force=False):
+        if self.submitter != None:
+            if force:
+                logg.warning('submitter already set and force not set')
+                return
+        self.submitter = submitter
+
+
+    def set_notifier(self, notifier, force=False):
+        if self.notifier != None:
+            if force:
+                logg.warning('notifier already set and force not set')
+                return
+        self.notifier = notifier
+
+
+    def set_store(self, store):
+        if self.store != None:
+            if force:
+                logg.warning('store already set and force not set')
+                return
+        self.store = store
+        ctrl = Ctrl(store)
+        # TODO: hacky, disentangle
+        self.o.ctrl =ctrl
+
+
+    def set_queue(self, queue):
+        if self.queue != None:
+           if force:
+                logg.warning('queue already set and force not set')
+                return
+        self.queue = queue
+
 
     def __str__(self):
         return "DTEContext with " + str(self.o)
@@ -115,13 +161,12 @@ class Context:
 
 class StatefulContext(Context):
 
-    def __init__(self, entity, cfg, signer, submit=None, pre_notifier=None, post_notifier=None):
+    def __init__(self, entity, cfg, signer, submit=None, notifier=None):
         super(StatefulContext, self).__init__(entity, cfg=cfg)
 
         self.signer = signer
         self.submitter = submitter
-        self.pre_notifier = pre_notifier
-        self.post_notifier = post_notifier
+        self.notifier = notifier
 
         if len(self.cfg.get('STORE_BASE')) == 0:
             fp = os.path.join('.', '.svdte/store')
@@ -138,3 +183,7 @@ class StatefulContext(Context):
             self.cfg.add(fp, 'QUEUE_BASE', exists_ok=True)
         typ = getattr(StoreType, self.cfg.get('QUEUE_TYPE'))
         self.queue = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        if self.pre_notifier != None:
+            self.queue.add_callback(self.pre_notifier)
+        if self.post_notifier != None:
+            self.queue.add_callback(self.post_notifier)

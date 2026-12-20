@@ -33,10 +33,6 @@ class ReceiptEmail(ReceiptBase):
         if render == None:
             render = self.__plainrender
 
-        #r = None
-        #for fu in renders:
-        #    r = fu(r, dte, ctx=ctx)
-        #r = render(r, dte, extra=None)
         flags = ReceiptFlag.PLAIN | ReceiptFlag.FORMATTED | ReceiptFlag.EXPORT | ReceiptFlag.PRINTABLE
         r = render(dte, render_mode=flags, extra=extra)
         return r
@@ -103,6 +99,7 @@ class ReceiptEmail(ReceiptBase):
             self.conn.login(user, pw)
         except smtplib.SMTPNotSupportedError:
             logg.info('no auth supported, trying without')
-        
+       
         self.conn.sendmail(sender, recipients, msg)
         self.conn.quit()
+        return True
