@@ -558,8 +558,8 @@ class DTE(RunningTotal, Exportable, Importable):
     def set(self, o, replace=False):
         """!Set a value for the DTE asset.
 
-        @param o The enumerated value to set, as \ref svdte::dte::registry::DTEValue "svdte.dte.DTEValue".
-        @param replace If True, replace any existing value matching the \ref svdte::dte::registry::DTECat "svdte.dte.DTECat".
+        @param o The enumerated value to set, as `svdte.registry.DTEValue`.
+        @param replace If True, replace any existing value matching the `svdte.registry.DTECat`.
         @exception PermissionError from `validate`
         @exception ValueError from `validate`
         @see `validate`
@@ -568,6 +568,14 @@ class DTE(RunningTotal, Exportable, Importable):
         k = o.value[0]
         v = o.value[1]
         self.v[k] = v
+
+
+    def get(self, cat):
+        """!Get a value for the DTE asset.
+
+        @param cat The prefix of the enumerated value to get, as `svdte.registry.DTECat`.
+        """
+        return self.v[int(cat.value[0])]
 
 
     def set_comment(self, v):

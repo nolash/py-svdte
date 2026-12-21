@@ -7,15 +7,19 @@ import json
 import logging
 
 from svdte import version_string
-from svdte.registry import DTEValue
+from svdte.registry import DTEValue, DTECat
 
 logg = logging.getLogger('submitter')
 
 
 STOREKEY = b'\x07'
 
-def submit_id_for(dte, env=DTEValue.ENV_TEST):
-    v = ctrl_from_dte(dte)
+def submit_key_for(dte):
+    o = dte.get_emitter()
+    v = dte.get(DTECat.ENV)
+    k = int(v).to_bytes(1)
+    k += o.get_submit_domain()
+    return STOREKEY + k
 
 
 class Submitter:
@@ -32,12 +36,15 @@ class Submitter:
     ## Query API endpoint
     query_path = 'fesv/recepcion/consultadte'
 
-    def __init__(self, ctx, env=DTEValue.ENV_TEST):
+    def __init__(self, ctx, env=DTEValue.ENV_TEST, store=None):
         self.ctx = ctx
         self.host = self.ctx.get_cfg('SUBMIT_HOST')
         handler = urllib.request.HTTPSHandler(debuglevel=1)
         self.opener = urllib.request.build_opener(handler)
         self.env = env
+        self.submit_id = 0
+        self.store = store
+        self.__sync()
 
 
     def __check_token(self, host):
@@ -117,6 +124,26 @@ class Submitter:
         return json.load(r)
 
 
+    def __sync(self):
+        if self.store == None:
+            return
+
+
+    def next_submit_id(self, dte):
+        if self.store == None:
+            self.submit_id += 1
+            return self.submit_id
+        k = submit_key_for(dte)
+        try:
+            v = self.store.get(k)
+            self.submit_id = int.from_bytes(v, byteorder='big')
+        except FileNotFoundError:
+            pass
+        self.submit_id += 1
+        self.store.put(k, self.submit_id.to_bytes(8, byteorder='big'), exist_ok=True)
+        return self.submit_id
+
+
     def get(self, uu, typ, nit, pw=None):
         """!Retrieve "seal" for already submitted DTE asset.
 
@@ -152,7 +179,7 @@ class Submitter:
         return r['selloRecibido']
 
 
-    def put_signed(self, dte, signedblob, pw=None, submit_id=0):
+    def put_signed(self, dte, signedblob, pw=None, submit_id=None):
         """!Submit a signed DTE asset.
 
         Successful authentication yields a JWT bearer token.
@@ -163,11 +190,14 @@ class Submitter:
         @param submit_id A client-defined numeric value for the submission. Must be unique for every submission.
         @return The JWT auth token payload (a 3 part base64url-encoded value). Or False if authentication does not succeed.
         """
+        if submit_id == None:
+            submit_id = self.next_submit_id(dte)
+
         token = self.__check_token(self.host)
         if token == None:
             token = self.auth(pw=pw)
         url = urllib.parse.urlunparse(('https', self.host, self.submit_path, None, None, None,))
-
+    
         typ = dte.get_type()
         s = {
                 'ambiente': self.env.value[1],
@@ -179,7 +209,7 @@ class Submitter:
                 }
         r = self.__req_json_with_token(url, s, token)
         if r == None:
-            token = self.auth(pw=pw_submit)
+            token = self.auth(pw=pw)
             r = self.__req_json_with_token(url, s, token)
         if r == None:
             return None

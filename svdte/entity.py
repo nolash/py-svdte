@@ -5,6 +5,7 @@ import configparser
 import sys
 import logging
 import enum
+import hashlib
 
 from svdte.registry import DTEValue, DTECtrl
 from svdte.ident import ident_from_config, ident_deserialize
@@ -595,6 +596,14 @@ class SelfEntity(TaxEntity):
         """
         cfg = load_config(config_dir, env_prefix='SVDTE')
         return SelfEntity.from_config(cfg)
+
+
+    def get_submit_domain(self):
+        v = int(self.nrc).to_bytes(8, byteorder='big')
+        h = hashlib.sha256()
+        h.update(v)
+        z = h.digest()
+        return z[:20]
         
 
 self_deserialize = SelfEntity.deserialize
