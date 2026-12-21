@@ -47,6 +47,10 @@ DTEValueReverse = None #enum.Enum('DTEValueReverse', vals_r)
 ## @private
 DTETypeReverse = None #enum.Enum('DTETypeReverse', typs_r)
 
+## Reverse the establishment representation of "Número de Contról" to the reverse lookup value.
+## @private
+DTECtrlReverse = None 
+
 fields = {}
 fieldcount = -1
 fieldinfo = []
@@ -167,6 +171,18 @@ def __dteval():
 
     DTEValue = enum.Enum('DTEValue', vals)
     DTEValue.UNIT_DEFAULT = DTEValue.UNIT_OTHER
+
+    # The EST key has an additional abstration in numero de control
+    # this association is not explicit in the regular index
+    # why make things easy, eh?
+    for v in [
+            ('S', 'EST_BRANCH',),
+            ('M', 'EST_HEAD',),
+            ('B', 'EST_INDOOR',),
+            ('P', 'EST_OUTDOOR',),
+            ]:
+        vals_r['EST_' + v[0]] = v[1]
+
     DTEValueReverse = enum.Enum('DTEValueReverse', vals_r)
     DTETypeReverse = enum.Enum('DTETypeReverse', typs_r)
 

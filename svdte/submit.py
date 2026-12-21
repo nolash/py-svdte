@@ -12,6 +12,12 @@ from svdte.registry import DTEValue
 logg = logging.getLogger('submitter')
 
 
+STOREKEY = b'\x07'
+
+def submit_id_for(dte, env=DTEValue.ENV_TEST):
+    v = ctrl_from_dte(dte)
+
+
 class Submitter:
     """!A resuable submission object.
 

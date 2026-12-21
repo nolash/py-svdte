@@ -96,6 +96,7 @@ def main():
         else:
             bob = TaxEntity.from_config_path(args.r)
     o = DTE(typ, ctx.emitter(), recipient=bob)
+    o.set(env, replace=True)
 
     taxes = []
     for k in args.x:

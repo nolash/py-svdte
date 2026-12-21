@@ -1,14 +1,15 @@
 """!Handling for the per-emitter, per-sub-entity "Número de Contról" in DTE assets.
 """
 import datetime
+import re
 
-from svdte.registry import DTEValue, DTECtrl
+from svdte.registry import DTEValue, DTECtrl, DTECat, DTEValueReverse
 from svdte import tz
 
 
 STOREKEY = b'\x06'
 
-def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None):
+def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
     """!Create a compressed "Número de Contról, suitable for storage.
 
     @param doc A `DTEValue` of type `DTECat.DOC` defining the DTE document type for the code.
@@ -19,6 +20,7 @@ def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None):
     @return The key to be used for storage
     """
     k = STOREKEY
+    k += bytes([int(env.value[1])])
     if year == None:
         dt = datetime.datetime.now(tz)
         year = dt.year
@@ -51,6 +53,32 @@ def to_ctrl_str(doc, est, eno, pno, serial, year=None):
             pno,
             serial,
             )
+
+
+re_ctrl = r'DTE-(\d{2})-(\w)(\d{3})P(\d{3})-(\d{15})$'
+def from_ctrl_str(ctrl_str, year=None):
+    v = re.match(re_ctrl, ctrl_str)
+    if v == None:
+        raise ValueError('invalid ctrl string')
+    k = DTECat.DOC.name
+    k = getattr(DTEValueReverse, k + '_' + v.group(1))
+    doc = getattr(DTEValue, k.value)
+    k = DTECat.EST.name
+    k = getattr(DTEValueReverse, k + '_' + v.group(2))
+    est = getattr(DTEValue, k.value)
+    eno = int(v.group(3))
+    pno = int(v.group(4))
+    c = int(v.group(5))
+    if year == None:
+        dt = datetime.datetime.now(tz)
+        year = dt.year
+    return (doc, est, eno, pno, c, year,)
+
+
+def from_dte(dte):
+    v = dte.get_ctrl()
+    year = dte.get_datetime().year
+    return from_ctrl_str(v, year=year)
 
 
 class Ctrl:

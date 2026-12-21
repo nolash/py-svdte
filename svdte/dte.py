@@ -344,7 +344,7 @@ class DTE(RunningTotal, Exportable, Importable):
         #self.set(typ)
         self.v[int(DTECat.DOC.value)] = doc.value[1]
         self.set(DTEValue.GEN_ELECTRONIC)
-        self.set(DTEValue.ENV_PROD)
+        self.set(DTEValue.ENV_TEST)
         self.set(DTEValue.MODEL_PRIMARY)
         self.set(DTEValue.TRANSMIT_NORMAL)
         self.set(DTEValue.COND_SETTLED)

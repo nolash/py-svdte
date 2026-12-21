@@ -34,8 +34,10 @@ class StoreKey(enum.Enum):
     DTESRCSELF = b'x\04'
     ## Unused
     DTESRCRCPT = b'x\05'
-    ## Unused
+    ## Per-entity location and env "Número de Contról" serial number state.
     CTRL = b'\x06'
+    ## API "submission id" serial number state, per entity location and env.
+    SUBMIT = b'\x07'
 
 
 class StoreType(enum.IntEnum):
