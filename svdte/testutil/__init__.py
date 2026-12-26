@@ -8,7 +8,7 @@ from svdte.dte import DTE, DTELine
 from svdte.registry import DTEValue
 from svdte.ident import Ident
 from svdte.loc import DomesticLocation
-from svdte.entity import TaxEntity
+from svdte.entity import TaxEntity, InformalEntity
 from svdte.act import Activity
 from svdte.tax import Tax
 from .mock import *
@@ -93,18 +93,28 @@ def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line
     registry_number = fake.nrc()
     tax_number = fake.nit()
     act = fake.activity()
-    
-    o = TaxEntity(
-            name=name,
-            email=email,
-            phone=phone,
-            country=country,
-            registry_number=registry_number,
-            tax_number=tax_number,
-            ident=ident,
-            location=loc,
-            activity=act,
-            )
+  
+    o = None
+    if typ in [DTEValue.DOC_FE]:
+        o = InformalEntity(
+                name=name,
+                email=email,
+                phone=phone,
+                ident=ident,
+                location=loc,
+                )
+
+    elif typ in [DTEValue.DOC_CCFE]:
+        o = TaxEntity(
+                name=name,
+                email=email,
+                phone=phone,
+                registry_number=registry_number,
+                tax_number=tax_number,
+                #ident=ident,
+                location=loc,
+                activity=act,
+                )
     dte = DTE(typ, ctx.emitter(), recipient=o)
     
     taxlist = []
@@ -116,7 +126,7 @@ def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line
         price = fake.line_price()
         number = fake.line_product_number()
         product = fake.product_name()
-        v = DTELine(price, number, product)
+        v = DTELine(price, number, product, typ=typ)
         for tax in taxlist:
             v.add_tax(tax)
         dte.add_line(v)

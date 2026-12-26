@@ -1,5 +1,8 @@
 import uuid
 import os
+import logging
+
+logg = logging.getLogger('testutil.mock')
 
 
 class MockSigner:

@@ -225,17 +225,19 @@ class InformalEntity(Entity):
         """
         o = super(InformalEntity, self).serialize()
         typ = None
-        num = none
-        if self.ident != None:
-            typ = self.ident.get_typ().value[1]
-            num = self.ident.get_value()
-
+        num = None
+        
         loc = None
         if self.loc != None:
             loc = self.loc.serialize()
         o['direccion'] = loc
-        o['tipoDocumento'] = typ
-        o['numDocumento'] = num
+
+        # FE doc fails if emitter has ident properties
+        if self.ident != None:
+            typ = self.ident.get_typ().value[1]
+            num = self.ident.get_value()
+            o['tipoDocumento'] = typ
+            o['numDocumento'] = num
         o['nrc'] = None
         o['codActividad'] = None
         o['descActividad'] = None
@@ -290,7 +292,7 @@ class InformalEntity(Entity):
         return o
 
 
-class TaxEntity(Entity):
+class TaxEntity(InformalEntity):
     """!Represents a *domiciled recipient*, registered with the tax authority.
 
     Requires all parameters defined by `svdte.entity.Entity`, aswell as the ones documented here. All parameters must be named.
@@ -310,7 +312,7 @@ class TaxEntity(Entity):
         self.nrc = normalize_registry_number(v)
         v = kwargs['tax_number']
         self.nit = normalize_tax_number(v)
-        self.loc = kwargs['location']
+        #self.loc = kwargs['location']
         self.act = kwargs['activity']
         if not isinstance(self.act, list):
             self.act = [self.act]
@@ -355,8 +357,9 @@ class TaxEntity(Entity):
         o = super(TaxEntity, self).serialize()
         o['nrc'] = self.nrc
         o['nit'] = self.nit
-        o['nombreComercial'] = self.name
+        o['nombre'] = self.name
         o['direccion'] = self.loc.serialize()
+        logg.debug('num num {}'.format(o))
 
         act = self.current_activity()
         code = None
@@ -366,6 +369,7 @@ class TaxEntity(Entity):
             desc = act.desc
         o['codActividad'] = code
         o['descActividad'] = desc
+        o['nombreComercial'] = self.name
         return o
 
 
@@ -469,7 +473,7 @@ class SelfEntity(TaxEntity):
     @see `svdte.entity.TaxEntity` for description of the parameters.
     """
     def __init__(self, **kwargs):
-        super(SelfEntity, self).__init__(**kwargs)
+        super(SelfEntity, self).__init__(name=kwargs.get('name'), email=kwargs.get('email'), phone=kwargs.get('phone'), location=kwargs.get('location'), label=kwargs.get('label'), registry_number=kwargs.get('registry_number'), tax_number=kwargs.get('tax_number'), activity=kwargs.get('activity'))
         self.est = DTEValue.EST_HEAD
         self.est_no = kwargs.get('eno')
         if self.est_no == None:
@@ -580,7 +584,7 @@ class SelfEntity(TaxEntity):
             registry_number=cfg.get('SELF_REGISTRY_NUMBER'),
             tax_number=cfg.get('SELF_TAX_NUMBER'),
             country='SV',
-            ident=ident,
+            #ident=ident,
             location=loc,
             activity=act,
             )

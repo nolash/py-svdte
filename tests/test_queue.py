@@ -79,6 +79,7 @@ class TestQueue(unittest.TestCase):
         cb_bar = MockCounterCallback('bar', match_state=['SUBMIT'])
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
 
         signer = MockSigner()
@@ -88,8 +89,12 @@ class TestQueue(unittest.TestCase):
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux=[foo, bar], trace=True)
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
-        q.add(o.get_uu())
-        q.start(o.get_uu())
+        #q.add(o.get_uu())
+        k = q.add_dte(o)
+        #q.start(o.get_uu())
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
         self.assertEqual(cb_foo.count, 2)
         self.assertEqual(cb_bar.count, 1)
 
@@ -104,10 +109,15 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
 
-        q.add(o.get_uu())
-        item = q.start(o.get_uu())
+        #q.add(o.get_uu())
+        k = q.add_dte(o)
+        #item = q.start(o.get_uu())
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
 
 
     def test_queue_signfail(self):
@@ -120,10 +130,15 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
 
-        q.add(o.get_uu())
-        item = q.start(o.get_uu())
+        #q.add(o.get_uu())
+        k = q.add_dte(o)
+        #item = q.start(o.get_uu())
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
 
 
     def test_queue_submitfail(self):
@@ -136,10 +151,15 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
 
-        q.add(o.get_uu())
-        item = q.start(o.get_uu())
+        k = q.add_dte(o)
+        #q.add(o.get_uu())
+        #item = q.start(o.get_uu())
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
 
 
     def test_queue_resume(self):
@@ -152,16 +172,21 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
         uu = o.get_uu()
 
-        q.add(o.get_uu())
-        item = q.start(o.get_uu())
+        k = q.add_dte(o)
+        #q.add(o.get_uu())
+        #item = q.start(o.get_uu())
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
 
         submitter = MockSubmitter()
         signer = MockSigner()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        q.resume(uu)
+        q.resume(uu, ctrl)
 
 
 if __name__ == '__main__':

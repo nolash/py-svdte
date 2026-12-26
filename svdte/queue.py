@@ -197,24 +197,28 @@ class ProcessingQueue:
 
     def __run(self, dte, extra=None):
         uu = dte.get_uu()
-        k = self.states.state(uu)
+        kq = dte_key_for(dte)
+        kq = kq[1:]
+        kq = kq.hex()
+        k = self.states.state(kq)
         v = self.states.match(k)
 
         if k == self.states.DONE:
             return False
         if 'BLOCK' in v[1]:
-            raise QueueBlockError(uu)
+            raise QueueBlockError(kq)
 
-        s = self.states.get(uu)
+        s = self.states.get(kq)
         ctrl = dte.get_ctrl()
+        uu = dte.get_uu()
         o = QueueItem.imprt(uu, ctrl, s)
 
         while True:
             if 'BLOCK' in v[1]:
-                raise QueueBlockError(uu)
+                raise QueueBlockError(kq)
 
             if k & self.states.DEFER:
-                k = self.states.change(uu, self.states.RETRY, self.states.DEFER)
+                k = self.states.change(kq, self.states.RETRY, self.states.DEFER)
                 self.states.sync()
 
             fn = None
@@ -234,17 +238,17 @@ class ProcessingQueue:
                 #self.states.unset(uu, self.states.DEFER)
                 #self.states.unset(uu, self.states.CALLBACK)
                 #self.states.unset(uu, self.states.RETRY)
-                self.states.change(uu, self.states.BLOCK, self.states.DEFER | self.states.CALLBACK | self.states.RETRY)
+                self.states.change(kq, self.states.BLOCK, self.states.DEFER | self.states.CALLBACK | self.states.RETRY)
                 self.states.sync()
 
             if r == False:
                 break
 
-            k = self.states.state(uu)
+            k = self.states.state(kq)
             if k & self.states.RETRY:
-                k = self.states.unset(uu, self.states.RETRY)
+                k = self.states.unset(kq, self.states.RETRY)
             if self.states.is_pure(k):
-                k = self.states.next(uu)
+                k = self.states.next(kq)
             self.states.sync()
 
             if k == self.states.DONE:
@@ -252,7 +256,10 @@ class ProcessingQueue:
 
 
     def __sign(self, item, dte, extra=None):
-        k = item.get_uu()
+        #uu = dte.get_uu()
+        k = dte_key_for(dte)
+        k = k[1:]
+        k = k.hex()
         v = self.signer.sign(dte)
         if v == None:
             self.states.move(k, self.states.FAILSIGN)
@@ -269,9 +276,12 @@ class ProcessingQueue:
 
 
     def __callback(self, item, dte, extra=None):
-        uu = item.get_uu()
+        #uu = item.get_uu()
+        k = dte_key_for(dte)
+        k = k[1:]
+        k = k.hex()
         # TODO: shep should have a better way of doing this
-        st = self.states.state(uu)
+        st = self.states.state(k)
         v = 1
         while True:
             if st & v:
@@ -285,17 +295,22 @@ class ProcessingQueue:
             fn = self.callbacks[i]
             r = fn(item, dte, s, extra=extra)
             if not r:
-                self.states.set(uu, self.states.DEFER)
+                #self.states.set(uu, self.states.DEFER)
+                self.states.set(k, self.states.DEFER)
                 return False
             item.callback_release()
-        self.states.unset(uu, self.states.CALLBACK)
+        #self.states.unset(uu, self.states.CALLBACK)
+        self.states.unset(k, self.states.CALLBACK)
         self.states.sync()
 
 
     def __submit(self, item, dte, extra=None):
         if self.submitter == None:
             return False
-        k = item.get_uu()
+        #k = item.get_uu()
+        k = dte_key_for(dte)
+        k = k[1:]
+        k = k.hex()
         pw = self.cfg.get('SUBMIT_PASSPHRASE')
         sig = dte.get_sign()
         v = self.submitter.put_signed(dte, sig, pw=pw)

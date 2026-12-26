@@ -62,6 +62,7 @@ def schema_validate_legacy(instance, typ=ValidationType.LEGACY):
 
 
 def schema_validate(instance, schema, typ=ValidationType.LATEST):
+    logg.debug('validating {}'.format(instance))
     o = fastjsonschema.compile(schema)
     try:
         o(instance)
