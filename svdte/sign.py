@@ -24,7 +24,7 @@ def parse_sig(blob):
         raise AttributeError('invalid algo: {}'.format(r))
 
     dte = b64urldec(v[1])
-    json.loads(dte)
+    dte = json.loads(dte)
     sig  = b64urldec(v[2])
     if len(sig) != 256:
         raise ValueError('invalid signature length')

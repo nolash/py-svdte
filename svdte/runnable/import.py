@@ -1,7 +1,8 @@
 import logging
 import argparse
 
-from svdte.dte import DTE, DTESeal, DTEValue
+from svdte.dte import DTE, DTESig, DTESeal, DTEValue
+from svdte.context import Context
 
 logging.basicConfig(level=logging.WARNING)
 logg = logging.getLogger()
@@ -9,9 +10,12 @@ logg = logging.getLogger()
 
 def main():
     argp = argparse.ArgumentParser()
+    argp.add_argument('-c', type=str, default='.config', help='Configuation directory')
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
-    argp.add_argument('-s', '--seal', dest='s', type=str, help='Load seal from import file')
+    argp.add_argument('-g', '--sig', dest='g', type=str, help='Load signature from import file')
+    argp.add_argument('-e', '--seal', dest='e', type=str, help='Load seal from import file')
     argp.add_argument('-o', action='store_true', help='Output json')
+    argp.add_argument('-s', '--store', dest='store', action='store_true', help='Store DTE in store.')
     argp.add_argument('json_file', type=str, help='json file to import')
     args = argp.parse_args()
 
@@ -21,10 +25,20 @@ def main():
         logg.setLevel(logging.DEBUG)
 
     o = DTE.imprt_file(args.json_file)
-    
-    if args.s:
-        v = DTESeal.imprt(args.s)
+ 
+    if args.g:
+        v = DTESig.imprt(args.g)
+        v.apply(o)   
+
+    if args.e:
+        v = DTESeal.imprt(args.e)
         v.apply(o)
+
+    if args.store:
+        ctx = Context.from_config_path(args.c)
+        ctx.load_store()
+        store = ctx.get_store()
+        store.put_dte(o)
 
     r = o.export_finalized()
     if args.o:

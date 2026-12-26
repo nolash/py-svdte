@@ -131,7 +131,7 @@ class Importable(ValidBase):
 
     # TODO: this may belong in the DTE class, since we are inspecting fields directly
     @classmethod
-    def __process_import(clas, o, validation_type=ValidationType.LATEST):
+    def __process_import(clas, o, validation_type=ValidationType.LATEST, src=None):
         v = getattr(DTETypeReverse, (o['identificacion']['tipoDte']))
         typ = getattr(DTEValue, v.value)
         sign = o.get('firmaElectronica')
@@ -149,7 +149,7 @@ class Importable(ValidBase):
         if seal:
             o['selloRecibido'] = seal
 
-        return clas.deserialize(o, r[1])
+        return clas.deserialize(o, r[1], src=src)
 
 
     @classmethod
@@ -161,7 +161,7 @@ class Importable(ValidBase):
         @return Depends on implementing class.
         """
         o = json.loads(s)
-        return clas.__process_import(o, validation_type=validation_type)
+        return clas.__process_import(o, validation_type=validation_type, src=s)
         
 
     @classmethod
@@ -173,7 +173,7 @@ class Importable(ValidBase):
         @return Depends on implementing class.
         """
         o = json.load(w)
-        return clas.__process_import(o, validation_type=validation_type)
+        return clas.__process_import(o, validation_type=validation_type, src=json.dumps(o))
         
 
     @classmethod
@@ -187,7 +187,7 @@ class Importable(ValidBase):
         f = open(filename, 'r')
         o = json.load(f)
         f.close()
-        return clas.__process_import(o, validation_type=validation_type)
+        return clas.__process_import(o, validation_type=validation_type, src=json.dumps(o))
 
 
     @staticmethod

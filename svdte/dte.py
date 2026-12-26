@@ -303,7 +303,7 @@ class DTELine:
                 k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
                 s = getattr(DTEValue, k.value)
                 tax = taxes.get_typ(s)
-                r.add_tax(tax)
+                r.add_tax(Tax(tax))
         else:
             r.add_tax(Tax(DTEValue.TAX_VAT))
 
@@ -379,6 +379,8 @@ class DTE(RunningTotal, Exportable, Importable):
         self.seal = None
         self.sign = None
         self.srctyp = None
+        self.src = None
+        self.appendix = []
         self.account_unit = self.account_unit_default
 
         # iterator
@@ -568,6 +570,10 @@ class DTE(RunningTotal, Exportable, Importable):
         return self.srctyp
 
 
+    def get_source(self):
+        return self.src
+
+
     def validate_set(self, v, replace=False):
         """!Validate whether or not a value is valid for the type of DTE asset.
 
@@ -623,7 +629,7 @@ class DTE(RunningTotal, Exportable, Importable):
 
     
     @staticmethod
-    def deserialize(o, validation_type=ValidationType.LATEST):
+    def deserialize(o, validation_type=ValidationType.LATEST, src=None):
         """!Instantiate a DTE asset from a DTE JSON dict.
 
         This is the correct entry point to parse a DTE JSON. The method will call deserializations on several other objects, rebuilding the entire tree.
@@ -632,6 +638,7 @@ class DTE(RunningTotal, Exportable, Importable):
         @param validation_type Which schemas to allow for DTE JSON dict validation.
         @return Instantiated `DTE` object.
         @todo Thoroughly document exceptions and return values also for all sub-objects processed.
+        @todo Avoid hacky double-scan for taxes in cuerpoDocumento, consider adding per-line capability to TaxHeap
         @see `svdte.schema.ValidationType`.
         """
         v = getattr(DTETypeReverse, o['identificacion']['tipoDte'])
@@ -646,6 +653,7 @@ class DTE(RunningTotal, Exportable, Importable):
 
         r = DTE(typ, emitter, recipient=recipient, uu=uu, dt=dt)
         r.srctyp = validation_type
+        r.src = src
         
         v = getattr(DTEValueReverse, DTECat.ENV.name + '_' + o['identificacion']['ambiente'])
         r.set(getattr(DTEValue, v.value), replace=True) #getattr(DTEValue, v))
@@ -662,7 +670,16 @@ class DTE(RunningTotal, Exportable, Importable):
         v = getattr(DTEValueReverse, k)
         r.set(getattr(DTEValue, v.value), replace=True)
 
+        for v in o['cuerpoDocumento']:
+            tributos = v['tributos']
+            if tributos != None:
+                for v in tributos:
+                    k = getattr(DTEValueReverse, DTECat.TAX.name + '_' + v)
+                    s = getattr(DTEValue, k.value)
+                    tax = Tax(s)
+                    r.taxes.register(tax)
 
+        logg.debug('rtaxes {}'.format(list(r.taxes)))
         for v in o['cuerpoDocumento']:
             ln = DTELine.deserialize(v, typ, taxes=r.taxes)
             r.add_line(ln)
@@ -677,6 +694,10 @@ class DTE(RunningTotal, Exportable, Importable):
             v = o.get('selloRecibido')
             if v != None:
                 r.set_seal(v)
+        
+        for v in o['apendice']:
+            r.appendix.append(v)
+
         return r
 
 
@@ -779,13 +800,19 @@ class DTE(RunningTotal, Exportable, Importable):
         elif self.typ in [DTEValue.DOC_FE]:
             o['resumen']['totalIva'] = z_tax[DTEValue.TAX_VAT]
 
-        o['apendice'] = [
-                {
-                    'campo': 'generador',
-                    'etiqueta': 'Aplicación del generador de DTE',
-                    'valor': 'py-svdte {} (http://defalsify.org/git/py-svdte)'.format(version_string()),
-                },
-        ]
+        o['apendice'] = None
+        if len(self.appendix) > 0:
+            o['apendice'] = self.appendix
+        elif self.src == None:
+            o['apendice'] = []
+            logg.info('no previous source, adding generator appendix')
+            o['apendice'].append(
+                    {
+                        'campo': 'generador',
+                        'etiqueta': 'Aplicación del generador de DTE',
+                        'valor': 'py-svdte {} (http://defalsify.org/git/py-svdte)'.format(version_string()),
+                    },
+            )
 
         if include_certifications:
             o = self.__apply_sign_and_seal(o)
@@ -851,6 +878,47 @@ class DTE(RunningTotal, Exportable, Importable):
         return s
 
 
+class DTESig:
+    """!Encapsulation of the signature to be used detached from a DTE asset.
+
+    @param uu DTE asset "Código de Generación."
+    @param signature DTE asset signature.
+    """
+    def __init__(self, uu, sig):
+        self.uu = uu
+        parse_sig(sig)
+        self.sig = sig
+
+
+    @staticmethod
+    def deserialize(s):
+        """!Instantiate object from signature blob.
+        
+        @param o DTE JSON dict.
+        @return Instantiated `DTESeal`.
+        @exception KeyError if no seal is set.
+        """
+        v = parse_sig(s)
+        o = DTE.deserialize(v[1])
+        return DTESig(o.get_uu(), s)
+
+
+    @staticmethod
+    def imprt(path):
+        f = open(path, 'r')
+        s = f.read()
+        f.close()
+        s = s.rstrip()
+        return DTESig.deserialize(s)
+
+
+    def apply(self, dte):
+        uu = dte.get_uu()
+        if uu != self.uu:
+            raise AttributeError('uuid mismatch, dte {}, sig {}'.format(uu, self.uu))
+        dte.set_sign(self.sig)
+
+
 class DTESeal:
     """!Encapulation of the seal to be used detached from a DTE asset.
 
@@ -859,12 +927,13 @@ class DTESeal:
     """
     def __init__(self, uu, seal):
         self.uu = uu
+        parse_seal(seal)
         self.seal = seal
 
 
     @staticmethod
     def deserialize(o):
-        """!Instantiate object from DTE JSON dict.
+        """!Instantiate object from submission reply JSON dict.
         
         @param o DTE JSON dict.
         @return Instantiated `DTESeal`.
@@ -892,4 +961,7 @@ class DTESeal:
 
         @param dte DTE asset to apply seal on.
         """
+        uu = dte.get_uu()
+        if uu != self.uu:
+            raise AttributeError('uuid mismatch, dte {}, seal {}'.format(uu, self.uu))
         dte.set_seal(self.seal)

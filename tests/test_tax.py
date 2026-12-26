@@ -6,7 +6,7 @@ from svdte.registry import DTEValue
 from svdte.tax import Tax
 
 
-class TestValues(unittest.TestCase):
+class TestTax(unittest.TestCase):
 
     def test_split(self):
         o = Tax(DTEValue.TAX_VAT)

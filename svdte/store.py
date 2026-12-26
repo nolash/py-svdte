@@ -31,15 +31,17 @@ class StoreKey(enum.Enum):
     DTE = b'\x02'
     ## Unused
 #    DTETYP = b'\x03'
-    ## Unused
-    DTESRCSELF = b'x\04'
-    ## Unused
-    DTESRCRCPT = b'x\05'
-    ## Per-entity location and env "Número de Contról" serial number state.
-    CTRL = b'\x06'
+## Per-entity location and env "Número de Contról" serial number state.
+    CTRL = b'\x03'
     ## API "submission id" serial number state, per entity location and env.
-    SUBMIT = b'\x07'
-
+    SUBMIT = b'\x04'
+    ## Unused
+    DTESRCSELF = b'x\10'
+    ## Unused
+    DTESRCRCPT = b'x\11'
+    ## Unused
+    DTESRCSIG = b'x\12'
+    
 
 class StoreType(enum.IntEnum):
     """!Control what type of store backend to use.

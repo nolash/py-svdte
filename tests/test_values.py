@@ -32,6 +32,7 @@ class TestValues(SVDTETestFull, unittest.TestCase):
         r = o.export()
         oo = DTE.imprt(r)
         rr = o.export()
+        logg.debug('{}\n{}\n'.format(r, rr))
         self.assertDictEqual(json.loads(r), json.loads(rr))
 
 

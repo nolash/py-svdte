@@ -147,6 +147,10 @@ class Context:
         self.o.ctrl =ctrl
 
 
+    def get_store(self):
+        return self.store
+
+
     def set_queue(self, queue):
         if self.queue != None:
            if force:
