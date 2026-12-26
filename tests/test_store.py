@@ -48,14 +48,5 @@ class TestDb(unittest.TestCase):
         self.assertEqual(r, v)
 
 
-#    def test_store_dte(self):
-#        o = Store(self.fp)
-#        k = uuid.uuid4()
-#        v = TestExporter()
-#        o.put_dte_typ(DTEValue.DOC_FE, str(k), v)
-#        r = o.get_dte_typ(DTEValue.DOC_FE, str(k))
-#        self.assertEqual(r, v.export())
-
-
 if __name__ == '__main__':
     unittest.main()

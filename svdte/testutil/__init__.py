@@ -11,6 +11,7 @@ from svdte.loc import DomesticLocation
 from svdte.entity import TaxEntity
 from svdte.act import Activity
 from svdte.tax import Tax
+from .mock import *
 
 
 class SVDTEFakeProvider(BaseProvider):

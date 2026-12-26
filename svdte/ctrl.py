@@ -19,8 +19,7 @@ def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEVal
     @param year The year the Número de Contról is valid for.
     @return The key to be used for storage
     """
-    k = STOREKEY
-    k += bytes([int(env.value[1])])
+    k = bytes([int(env.value[1])])
     if year == None:
         dt = datetime.datetime.now(tz)
         year = dt.year
@@ -32,6 +31,25 @@ def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEVal
     k += eno.to_bytes(2, byteorder='big')
     k += pno.to_bytes(2, byteorder='big')
     return k
+
+
+def from_ctrl_key(k):
+    c = 0
+    env = k[c]
+    c += 1
+    v = k[c:c+2]
+    year = int.from_bytes(v, byteorder='big')
+    c += 2
+    doc = k[c]
+    c += 1
+    est = k[c]
+    c += 1
+    v = k[c:c+2]
+    eno = int.from_bytes(v, byteorder='big')
+    c += 2
+    v = k[c:c+2]
+    pno = int.from_bytes(v, byteorder='big')
+    return (doc, est, eno, pno, year, env,)
 
 
 def to_ctrl_str(doc, est, eno, pno, serial, year=None):
@@ -73,12 +91,6 @@ def from_ctrl_str(ctrl_str, year=None):
         dt = datetime.datetime.now(tz)
         year = dt.year
     return (doc, est, eno, pno, c, year,)
-
-
-def from_dte(dte):
-    v = dte.get_ctrl()
-    year = dte.get_datetime().year
-    return from_ctrl_str(v, year=year)
 
 
 class Ctrl:

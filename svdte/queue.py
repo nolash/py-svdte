@@ -8,8 +8,9 @@ from shep.store.file import SimpleFileStoreFactory
 from shep.persist import PersistedState
 
 from svdte.dte import DTE
-from svdte.store import dte_key
+from svdte.store import dte_key_for, dte_key_from_parts
 from svdte.error import QueueSequenceError
+from svdte.registry import DTEValue
 
 logg = logging.getLogger('queue')
 
@@ -134,18 +135,27 @@ class ProcessingQueue:
         @todo Currently noop, always allows.
         """
         return True
-       
+      
 
-    def add(self, uu, extra=None):
+    def __add(self, k, extra=None):
         """!
         """
-        dte = self.store.get_dte(uu)
-        item = QueueItem(uu, callback_count=len(self.callbacks), extra=extra)
+        dte = self.store.get_dte(k)
+        k = k[1:] 
+        k = k.hex()
+        item = QueueItem(k, callback_count=len(self.callbacks), extra=extra)
         v = item.export()
-        self.states.put(uu, v)
+        self.states.put(k, v)
+        logg.debug('queue insert {}'.format(k))
+        return k
 
 
-    def start(self, uu, extra=None):
+    def add_dte(self, dte, extra=None):
+        k = dte_key_for(dte)
+        return self.__add(k, extra=extra)
+
+
+    def start(self, uu, ctrl, env=DTEValue.ENV_TEST, extra=None):
         """!Start processing of a queue item.
 
         The DTE asset matching the identifier will be retrieved from the store. 
@@ -156,17 +166,22 @@ class ProcessingQueue:
         @exception FileNotFoundError No match in store for the DTE identifier.
         @exception FileExistsError DTE is already in queue.
         """
-        dte = self.store.get_dte(uu)
-        v = self.states.get(uu)
+        #ctrl = from_ctrl_str(ctrl)
+        k = dte_key_from_parts(uu, ctrl, env=env)
+        dte = self.store.get_dte(k)
+        k = k[1:]
+        k = k.hex()
+        v = self.states.get(k)
         if v == None:
-            raise FileNotFoundError()
-        o = QueueItem.imprt(uu, v)
-        if self.states.state(uu) == self.states.NEW:
-            self.states.next(uu)
+            raise FileNotFoundError(k.hex())
+        ctrl = dte.get_ctrl()
+        o = QueueItem.imprt(k, ctrl, v)
+        if self.states.state(k) == self.states.NEW:
+            self.states.next(k)
         self.__run(dte, extra=extra)
 
 
-    def resume(self, uu, extra=None):
+    def resume(self, uu, ctrl, env=DTEValue.ENV_TEST, extra=None):
         """!Continue processing a queue item.
 
         Will not retrieve a DTE asset not previously queued.
@@ -175,7 +190,8 @@ class ProcessingQueue:
         @exception AttributeError Queue item is an invalid state and manual intervention is needed
         @return False if already completed.
         """
-        dte = self.store.get_dte(uu)
+        k = dte_key_from_parts(uu, ctrl, env=env)
+        dte = self.store.get_dte(k)
         self.__run(dte, extra=extra)
         
 
@@ -190,7 +206,8 @@ class ProcessingQueue:
             raise QueueBlockError(uu)
 
         s = self.states.get(uu)
-        o = QueueItem.imprt(uu, s)
+        ctrl = dte.get_ctrl()
+        o = QueueItem.imprt(uu, ctrl, s)
 
         while True:
             if 'BLOCK' in v[1]:
@@ -313,8 +330,8 @@ class QueueItem:
     ## Maximum millisecond delay between retries.
     max_backoff_ms = 60000
 
-    def __init__(self, uu, callback_count=0, callback_step=0, extra=None):
-        self.k = uu
+    def __init__(self, k, callback_count=0, callback_step=0, extra=None):
+        self.k = k 
         self.eml = None
         self.ev = []
         self.sign = None
@@ -369,7 +386,7 @@ class QueueItem:
     
 
     @staticmethod
-    def deserialize_for(uu, o):
+    def deserialize_for(uu, ctrl, o):
         """!Instantiates a `QueueItem` from the serialized record in the queue store.
 
         @param uu The "Código de Generación" for the DTE asset this queue item (the key in the queue store).
@@ -411,13 +428,13 @@ class QueueItem:
 
     
     @staticmethod
-    def imprt(uu, s):
+    def imprt(uu, ctrl, s):
         """!Parse JSON serialization from queue store.
 
         @see `QueueItem.deserialize`
         """
         o = json.loads(s)
-        return QueueItem.deserialize_for(uu, o)
+        return QueueItem.deserialize_for(uu, ctrl, o)
 
 
     def export(self):

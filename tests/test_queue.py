@@ -18,70 +18,13 @@ from svdte.config import load_config
 from svdte.ctrl import Ctrl
 from svdte.store import Store, StoreType
 from svdte.context import Context
-from svdte.testutil import dte_mock
-
+from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux
 
 test_path = os.path.realpath(os.path.dirname(__file__))
 config_path = os.path.join(test_path, 'config')
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
-
-
-class MockSigner:
-
-    def sign(self, dte, pw=None):
-        return str(uuid.uuid4())
-
-
-class MockFailSigner:
-
-    def sign(self, dte, pw=None):
-        return None
-
-
-class MockSubmitter:
-
-    def put_signed(self, dte, signed_blob, pw=None, submid_id=0):
-        return str(uuid.uuid4())
-
-
-class MockFailSubmitter:
-
-    def put_signed(self, dte, signed_blob, pw=None, submid_id=0):
-        return None
-
-
-class MockAux:
-
-    def __init__(self, name):
-        self.name = name
-
-
-    def state_name(self):
-        return self.name
-
-
-class MockCallback:
-
-    def __init__(self, label, match_state=None):
-        self.count = 0
-        self.last_item = None
-        self.label = label
-        self.match_state = match_state
-
-
-    def callback(self, item, dte, state_name, extra=None):
-        if self.match_state != None:
-            if state_name not in self.match_state:
-                return True
-        self.count += 1
-        logg.debug('callback {} - {}: {} {}'.format(self.label, self.count, item, state_name))
-        return True
-
-
-    def __str__(self):
-        return self.label
 
 
 class TestQueue(unittest.TestCase):
@@ -98,7 +41,6 @@ class TestQueue(unittest.TestCase):
         self.cfg.add(self.queue_path, 'QUEUE_BASE', exists_ok=True)
         self.store = Store(None, typ=StoreType.MEM)
 
-
     
     def tearDown(self):
         shutil.rmtree(self.queue_path)
@@ -113,10 +55,14 @@ class TestQueue(unittest.TestCase):
         v = DTELine(12.123421, 'Very unhealthy food', '42')
         o.add_line(v)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o.export()
         self.store.put_dte(o)
 
-        q.add(o.get_uu())
-        item = q.start(o.get_uu())
+        #q.add(o.get_uu())
+        k = q.add_dte(o)
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        item = q.start(uu, ctrl)
 
 
     def test_queue_custom(self):
@@ -129,8 +75,8 @@ class TestQueue(unittest.TestCase):
 
     def test_queue_callbacks(self):
         ctx = Context(self.emitter, cfg=self.cfg)
-        cb_foo = MockCallback('foo')
-        cb_bar = MockCallback('bar', match_state=['SUBMIT'])
+        cb_foo = MockCounterCallback('foo')
+        cb_bar = MockCounterCallback('bar', match_state=['SUBMIT'])
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
         o.add_payment(DTEValue.PAY_CASH, 12.12)
         self.store.put_dte(o)

@@ -6,7 +6,7 @@ import datetime
 from svdte import tz
 from svdte.registry import DTEValue
 from svdte.store import Store, StoreType
-from svdte.ctrl import Ctrl, from_ctrl_str, from_dte
+from svdte.ctrl import Ctrl, from_ctrl_str
 from svdte.testutil import dte_mock
 from svdte.entity import SelfEntity
 from svdte.ident import Ident
@@ -14,6 +14,7 @@ from svdte.loc import DomesticLocation
 from svdte.act import Activity
 from svdte.config import load_config
 from svdte.context import Context
+from svdte.dte import ctrl_from_dte
 
 test_path = os.path.realpath(os.path.dirname(__file__))
 config_path = os.path.join(test_path, 'config')
@@ -60,7 +61,7 @@ class TestCtrl(unittest.TestCase):
         o = dte_mock(ctx)
         o.serialize()
         dt = o.get_datetime()
-        v = from_dte(o)
+        v = ctrl_from_dte(o)
         self.assertEqual(v[0], DTEValue.DOC_FE)
         self.assertEqual(v[1], DTEValue.EST_HEAD)
         self.assertEqual(v[2], 1)

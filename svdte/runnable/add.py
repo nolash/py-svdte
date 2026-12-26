@@ -160,8 +160,8 @@ def main():
 
     o.commit()
     ctx.store.put_dte(o)
-    ctx.queue.add(o.get_uu())
-    ctx.queue.start(o.get_uu())
+    ctx.queue.add_dte(o)
+    ctx.queue.start(o.get_uu(), o.get_ctrl())
 
     r = o.export()
     sys.stdout.write(r)

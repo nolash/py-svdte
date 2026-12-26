@@ -236,14 +236,18 @@ def process_mail(msg, odp, session_id=None):
             f.write(s)
             f.close()
         if not dup:
-            fn_src = '{}-{}-{}.json'.format(dte.get_uu(), emit.get_tax_number(), dte.get_ctrl(compressed=True))
+            raise NotImplementedError('dte ctrl import does not work')
+            ctrl = dte.get_ctrl(compressed=True)
+            fn_src = '{}-{}-{}.json'.format(dte.get_uu(), emit.get_tax_number(), ctrl.hex())
             fp_src = os.path.join(odp, '..', 'ref', fn_src)
             fp = os.path.join('..', session_id, dn, slug + '.json')
             os.symlink(fp, fp_src)
 
         if st & ST_MAIL_PDF:
             for i, v in enumerate(o_pdf):
-                fn_src = '{}-{}-{}.pdf'.format(dte.get_uu(), emit.get_tax_number(), dte.get_ctrl(compressed=True))
+                raise NotImplementedError('dte ctrl import does not work')
+                ctrl = dte.get_ctrl(compressed=True)
+                fn_src = '{}-{}-{}.pdf'.format(dte.get_uu(), emit.get_tax_number(), ctrl.hex())
                 fp_src = os.path.join(odp, '..', 'ref', fn_src)
                 if not os.path.exists(fp_src):
                     fn = '{}-{}.pdf'.format(slug, i)

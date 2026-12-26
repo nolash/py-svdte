@@ -14,9 +14,26 @@ from .tax import Tax
 from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
 from .registry import fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
+from .ctrl import from_ctrl_str, ctrl_key_for
 from . import version_string, tz
 
 logg = logging.getLogger('dte')
+
+
+def ctrl_from_dte(dte):
+    v = dte.get_ctrl()
+    year = dte.get_datetime().year
+    return from_ctrl_str(v, year=year)
+
+
+def ctrl_key_from_dte(dte):
+    """!
+    """
+    v = ctrl_from_dte(dte)
+    env = dte.get(DTECat.ENV)
+    env = getattr(DTEValueReverse, DTECat.ENV.name + '_' + env)
+    env = getattr(DTEValue, env.value)
+    return ctrl_key_for(v[0], v[1], v[2], v[3], year=v[5], env=env)
 
 
 class DTERole(enum.IntEnum):
@@ -493,10 +510,11 @@ class DTE(RunningTotal, Exportable, Importable):
         @return Número de Control string
         @see `svdte.ctrl.Ctrl`
         """
-        ctrl = self.emit.get_ctrl_str(self.typ)
+        ctrl = None
         if compressed:
-            ctrl = ctrl.replace('DTE-', '')
-            ctrl = ctrl.replace('-', '')
+            ctrl = self.emit.get_ctrl(self.typ)
+        else:
+            ctrl = self.emit.get_ctrl_str(self.typ)
         return ctrl
 
 
@@ -563,6 +581,7 @@ class DTE(RunningTotal, Exportable, Importable):
         @exception PermissionError from `validate`
         @exception ValueError from `validate`
         @see `validate`
+        @todo Should store DTEValue not reverse lookup string.
         """
         o = self.validate_set(o, replace=replace)
         k = o.value[0]
