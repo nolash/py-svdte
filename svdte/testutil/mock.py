@@ -1,9 +1,11 @@
 import uuid
 import os
 import logging
+import json
 
 from svdte.registry import DTEValue
 from svdte.submit import SubmitterBase
+from svdte.util import b64urlenc
 
 logg = logging.getLogger('testutil.mock')
 
@@ -16,10 +18,25 @@ class MockSigner:
 
 
     def sign(self, dte, pw=None):
-        v = str(uuid.uuid4())
+        r = []
+        sig = os.urandom(256)
+        head = {'alg': 'RS512'}
+        s = json.dumps(head)
+        v = b64urlenc(s)
+        r.append(v)
+
+        s = dte.export()
+        v = b64urlenc(s)
+        r.append(v)
+
+        b = os.urandom(256)
+        v = b64urlenc(b)
+        r.append(v)
+
+        r = '.'.join(r)
         k = dte.get_uu()
-        self.v[k] = v
-        return v
+        self.v[k] = r
+        return r
 
 
 class MockFailSigner:

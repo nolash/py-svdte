@@ -19,8 +19,6 @@ from svdte.tax import Tax
 from svdte.testutil import config_path, SVDTETestGenerate, dte_mock
 
 
-#test_dir = os.path.realpath(os.path.dirname(__file__))
-#config_dir = os.path.join(test_dir, 'config')
 usawa_dir = os.path.join(config_path, 'usawa')
 
 logging.basicConfig(level=logging.DEBUG)

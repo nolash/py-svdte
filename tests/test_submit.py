@@ -11,11 +11,7 @@ from svdte.loc import DomesticLocation
 from svdte.act import Activity
 from svdte.config import load_config
 from svdte.context import Context
-#from svdte.submit import Submitter
 from svdte.testutil import emit_mock, dte_mock, MockSubmitter, SVDTETestGenerate
-
-test_path = os.path.realpath(os.path.dirname(__file__))
-config_path = os.path.join(test_path, 'config')
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
@@ -24,8 +20,6 @@ logg = logging.getLogger()
 class TestSubmit(SVDTETestGenerate, unittest.TestCase):
 
     def test_submit_id_store(self):
-#        ctx = Context(self.emitter, cfg=self.cfg)
-        #o = Submitter(ctx, store=self.store)
         o = MockSubmitter(self.ctx)
         v = dte_mock(self.ctx)
         r = o.next_submit_id(v)
@@ -65,6 +59,4 @@ class TestSubmit(SVDTETestGenerate, unittest.TestCase):
 
 
 if __name__ == '__main__':
-
-
     unittest.main()

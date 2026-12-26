@@ -15,6 +15,7 @@ from .running import RunningTotal
 from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserialize
 from .registry import fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
 from .ctrl import from_ctrl_str, ctrl_key_for
+from .sign import parse_sig
 from . import version_string, tz
 
 logg = logging.getLogger('dte')
@@ -415,6 +416,7 @@ class DTE(RunningTotal, Exportable, Importable):
         @todo signature validation.
         @see `svdte.sign.Signer`
         """
+        parse_sig(sign)
         self.sign = sign
 
 

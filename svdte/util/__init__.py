@@ -1,4 +1,5 @@
 import os
+import base64
 
 
 def uncompress_ctrl(s):
@@ -24,3 +25,16 @@ def from_imprtname(s):
     except IndexError as e:
         pass
     return (uu, tax, ctrl,)
+
+
+def b64urldec(s):
+    s += "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s)
+
+
+def b64urlenc(v):
+    if isinstance(v, str):
+        v = v.encode('utf-8')
+    elif not isinstance(v, bytes):
+        raise ValueError('enc value must be bytes or string')
+    return base64.urlsafe_b64encode(v).rstrip(b"=").decode("ascii")

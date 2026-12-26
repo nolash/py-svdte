@@ -6,8 +6,29 @@ import urllib.parse
 import json
 
 from svdte import version_string
+from svdte.util import b64urldec
 
 logg = logging.getLogger('sign')
+
+
+def parse_sig(blob):
+    v = blob.split('.')
+    if len(v) != 3:
+        raise ValueError('invalid blob')
+    head = b64urldec(v[0])
+    o = json.loads(head)
+    r = o.get('alg')
+    if r == None:
+        raise ValueError('expected algo')
+    if r != 'RS512':
+        raise AttributeError('invalid algo: {}'.format(r))
+
+    dte = b64urldec(v[1])
+    json.loads(dte)
+    sig  = b64urldec(v[2])
+    if len(sig) != 256:
+        raise ValueError('invalid signature length')
+    return (head, dte, sig,)
 
 
 class Signer:
