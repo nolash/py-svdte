@@ -1,4 +1,5 @@
 import tempfile
+import shutil
 
 from svdte.config import load_config
 from svdte.dte import DTE, DTELine
@@ -7,6 +8,7 @@ from svdte.entity import TaxEntity, InformalEntity, SelfEntity
 from svdte.store import Store, StoreType
 from svdte.ctrl import Ctrl
 from svdte.tax import Tax
+from svdte.context import Context
 from .mock import *
 from .fake import fake
 
@@ -14,38 +16,40 @@ test_path = os.path.realpath(os.path.dirname(__file__))
 config_path = os.path.join(test_path, 'config')
 
 
-class SVDTETestFull:
+class SVDTETestBase:
+
+    def setUp(self):
+        self.ctx = Context.from_config_path(config_path)
+        self.cfg = self.ctx.cfg
+
+
+class SVDTETestStore(SVDTETestBase):
+
+    def setUp(self):
+        super(SVDTETestStore, self).setUp()
+        store = Store(None, typ=StoreType.MEM)
+        self.store = Store(None, typ=StoreType.MEM)
+
+
+class SVDTETestGenerate(SVDTETestStore):
+    def setUp(self):
+        super(SVDTETestGenerate, self).setUp()
+        self.ctx.set_store(self.store)
+        self.emitter = self.ctx.emitter()
+        self.ctrl = self.emitter.ctrl
+
+
+class SVDTETestFull(SVDTETestGenerate):
     
     def setUp(self):
-        #self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
-        self.ident = fake.ident()
-        #self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
-        self.location = fake.domestic()
-        #self.activity = Activity('ACT_ALOJAMIENTO_NCP')
-        self.activity = fake.activity()
-        store = Store(None, typ=StoreType.MEM)
-        self.ctrl = Ctrl(store)
-
-        self.name = fake.name()
-        self.email = fake.email()
-        self.phone = fake.phone_number()
-        self.nrc = fake.nrc()
-        self.nit = fake.nit()
-        self.emitter = SelfEntity(
-                name=self.name,
-                email=self.email,
-                phone=self.phone,
-                ident=self.ident,
-                registry_number=self.nrc,
-                tax_number=self.nit,
-                location=self.location,
-                activity=self.activity,
-                ctrl=self.ctrl,
-                )
+        super(SVDTETestFull, self).setUp()
         self.queue_path = tempfile.mkdtemp()
-        self.cfg = load_config(config_path)
-        self.cfg.add(self.queue_path, 'QUEUE_BASE', exists_ok=True)
-        self.store = Store(None, typ=StoreType.MEM)
+        self.ctx.override_cfg('QUEUE_BASE', self.queue_path)
+
+
+    def tearDown(self):
+        shutil.rmtree(self.queue_path)
+
 
 
 def entity_mock(ctx, taxer=False):
@@ -87,7 +91,7 @@ def entity_mock(ctx, taxer=False):
     return o
 
 
-def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line_count=1, taxes=[DTEValue.TAX_VAT]):
+def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line_count=1, taxes=[DTEValue.TAX_VAT], recipient=None):
     ident = None
     loc = None
     act = None
@@ -98,39 +102,12 @@ def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line
     if with_domestic:
         loc = fake.domestic()
 
-#    name = fake.company()
-#    email = fake.email()
-#    phone = fake.phone_number()
-#    country = 'SV'
-#    registry_number = fake.nrc()
-#    tax_number = fake.nit()
-#    act = fake.activity()
-#  
-    o = None
-    taxer = False
-    if typ in [DTEValue.DOC_CCFE]:
-        taxer = True
-#        o = InformalEntity(
-#                name=name,
-#                email=email,
-#                phone=phone,
-#                ident=ident,
-#                location=loc,
-#                )
-#
-#    elif typ in [DTEValue.DOC_CCFE]:
-#        o = TaxEntity(
-#                name=name,
-#                email=email,
-#                phone=phone,
-#                registry_number=registry_number,
-#                tax_number=tax_number,
-#                #ident=ident,
-#                location=loc,
-#                activity=act,
-#                )
-    o = entity_mock(ctx, taxer=taxer)
-    dte = DTE(typ, ctx.emitter(), recipient=o)
+    if recipient == None:
+        taxer = False
+        if typ in [DTEValue.DOC_CCFE]:
+            taxer = True
+        recipient = entity_mock(ctx, taxer=taxer)
+    dte = DTE(typ, ctx.emitter(), recipient=recipient)
     
     taxlist = []
     for v in taxes:

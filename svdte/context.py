@@ -46,7 +46,7 @@ class Context:
 
 
     def override_cfg(self, k, v):
-        return self.cfg.get(v, k, exists_ok=True)
+        return self.cfg.add(v, k, exists_ok=True)
 
    
     @staticmethod
@@ -159,31 +159,31 @@ class Context:
         return "DTEContext with " + str(self.o)
 
 
-class StatefulContext(Context):
-
-    def __init__(self, entity, cfg, signer, submit=None, notifier=None):
-        super(StatefulContext, self).__init__(entity, cfg=cfg)
-
-        self.signer = signer
-        self.submitter = submitter
-        self.notifier = notifier
-
-        if len(self.cfg.get('STORE_BASE')) == 0:
-            fp = os.path.join('.', '.svdte/store')
-            fp = os.path.realpath(fp)
-            os.makedirs(fp, exist_ok=True)
-            self.cfg.add(fp, 'STORE_BASE', exists_ok=True)
-        typ = getattr(StoreType, self.cfg.get('STORE_TYPE'))
-        self.store = Store(fp, typ=typ)
-                         
-        if len(self.cfg.get('QUEUE_BASE')) == 0:
-            fp = os.path.join('.', '.svdte/queue')
-            fp = os.path.realpath(fp)
-            os.makedirs(fp, exist_ok=True)
-            self.cfg.add(fp, 'QUEUE_BASE', exists_ok=True)
-        typ = getattr(StoreType, self.cfg.get('QUEUE_TYPE'))
-        self.queue = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        if self.pre_notifier != None:
-            self.queue.add_callback(self.pre_notifier)
-        if self.post_notifier != None:
-            self.queue.add_callback(self.post_notifier)
+#class StatefulContext(Context):
+#
+#    def __init__(self, entity, cfg, signer, submit=None, notifier=None):
+#        super(StatefulContext, self).__init__(entity, cfg=cfg)
+#
+#        self.signer = signer
+#        self.submitter = submitter
+#        self.notifier = notifier
+#
+#        if len(self.cfg.get('STORE_BASE')) == 0:
+#            fp = os.path.join('.', '.svdte/store')
+#            fp = os.path.realpath(fp)
+#            os.makedirs(fp, exist_ok=True)
+#            self.cfg.add(fp, 'STORE_BASE', exists_ok=True)
+#        typ = getattr(StoreType, self.cfg.get('STORE_TYPE'))
+#        self.store = Store(fp, typ=typ)
+#                         
+#        if len(self.cfg.get('QUEUE_BASE')) == 0:
+#            fp = os.path.join('.', '.svdte/queue')
+#            fp = os.path.realpath(fp)
+#            os.makedirs(fp, exist_ok=True)
+#            self.cfg.add(fp, 'QUEUE_BASE', exists_ok=True)
+#        typ = getattr(StoreType, self.cfg.get('QUEUE_TYPE'))
+#        self.queue = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+#        if self.pre_notifier != None:
+#            self.queue.add_callback(self.pre_notifier)
+#        if self.post_notifier != None:
+#            self.queue.add_callback(self.post_notifier)

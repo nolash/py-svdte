@@ -8,13 +8,15 @@ from svdte.registry import DTEValue
 from svdte.loc import Location, DomesticLocation
 from svdte.store import Store, StoreType
 from svdte.ctrl import Ctrl
+from svdte.testutil import entity_mock, SVDTETestStore
 
 logging.basicConfig(level=logging.DEBUG)
 
 
-class TestEntity(unittest.TestCase):
+class TestEntity(SVDTETestStore, unittest.TestCase):
 
     def setUp(self):
+        super(TestEntity, self).setUp()
         self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
         self.store = Store('foo', typ=StoreType.MEM)
 
@@ -24,11 +26,11 @@ class TestEntity(unittest.TestCase):
 
 
     def test_entity_unregistered(self):
-        pass
+        entity_mock(self.ctx)
 
 
     def test_entity_registered(self):
-        pass
+        entity_mock(self.ctx, taxer=True)
 
 
     def test_entity_ctrl_state(self):

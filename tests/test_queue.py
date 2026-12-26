@@ -18,40 +18,24 @@ from svdte.config import load_config
 from svdte.ctrl import Ctrl
 from svdte.store import Store, StoreType
 from svdte.context import Context
-from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux
+from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux, SVDTETestFull
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 
 
-class TestQueue(unittest.TestCase):
-
-    def setUp(self):
-        self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
-        self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
-        self.activity = Activity('ACT_ALOJAMIENTO_NCP')
-        store = Store(None, typ=StoreType.MEM)
-        ctrl = Ctrl(store)
-        self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity, ctrl=ctrl)
-        self.queue_path = tempfile.mkdtemp()
-        self.cfg = load_config(config_path)
-        self.cfg.add(self.queue_path, 'QUEUE_BASE', exists_ok=True)
-        self.store = Store(None, typ=StoreType.MEM)
-
-    
-    def tearDown(self):
-        shutil.rmtree(self.queue_path)
-
+class TestQueue(SVDTETestFull, unittest.TestCase):
 
     def test_queue_new(self):
         signer = MockSigner()
         q = ProcessingQueue(self.cfg, self.store, signer)
-        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
-        o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+#        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
+#        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
+#        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
+#        v = DTELine(12.123421, 'Very unhealthy food', '42')
+#        o.add_line(v)
+#        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
 
@@ -75,7 +59,7 @@ class TestQueue(unittest.TestCase):
         cb_foo = MockCounterCallback('foo')
         cb_bar = MockCounterCallback('bar', match_state=['SUBMIT'])
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        #o.add_payment(DTEValue.PAY_CASH, 12.12)
         o.export()
         self.store.put_dte(o)
 
@@ -100,18 +84,11 @@ class TestQueue(unittest.TestCase):
         signer = MockSigner()
         submitter = MockSubmitter()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
-        o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
 
-        #q.add(o.get_uu())
         k = q.add_dte(o)
-        #item = q.start(o.get_uu())
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)
@@ -121,18 +98,11 @@ class TestQueue(unittest.TestCase):
         signer = MockSigner()
         submitter = MockFailSubmitter()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
-        o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
 
-        #q.add(o.get_uu())
         k = q.add_dte(o)
-        #item = q.start(o.get_uu())
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)
@@ -142,18 +112,11 @@ class TestQueue(unittest.TestCase):
         signer = MockFailSigner()
         submitter = MockSubmitter()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
-        o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
 
         k = q.add_dte(o)
-        #q.add(o.get_uu())
-        #item = q.start(o.get_uu())
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)
@@ -163,19 +126,12 @@ class TestQueue(unittest.TestCase):
         signer = MockFailSigner()
         submitter = MockSubmitter()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
-        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-        v = DTELine(12.123421, 'Very unhealthy food', '42')
-        o.add_line(v)
-        o.add_payment(DTEValue.PAY_CASH, 12.12)
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
         uu = o.get_uu()
 
         k = q.add_dte(o)
-        #q.add(o.get_uu())
-        #item = q.start(o.get_uu())
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)

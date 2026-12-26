@@ -533,6 +533,7 @@ class SelfEntity(TaxEntity):
             return to_ctrl_str(doc, self.est, self.est_no, self.pos_no, v)
         return self.ctrl.get_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
+
     def serialize(self):
         """!Generate dict for use in DTE JSON.
 
@@ -545,7 +546,7 @@ class SelfEntity(TaxEntity):
 
 
     @staticmethod
-    def deserialize(o):
+    def deserialize(o, store=None):
         """!Instantiate Entity instance from DTE JSON dict.
 
         @param o DTE JSON dict.
@@ -554,6 +555,9 @@ class SelfEntity(TaxEntity):
         loc = location_deserialize(o)
         ident = ident_deserialize(o)
         act = activity_deserialize(o)
+        ctrl = None
+        if store != None:
+            ctrl = Ctrl(store)
         return SelfEntity(
                 name=o['nombre'],
                 email=o['correo'],
@@ -563,11 +567,12 @@ class SelfEntity(TaxEntity):
                 location=loc,
                 ident=ident,
                 activity=act,
+                ctrl=ctrl,
                 )
 
 
     @staticmethod
-    def from_config(cfg):
+    def from_config(cfg, store=None):
         """!Create the emitter entity from a configuration object.
 
         @param cfg Configuration object
@@ -577,6 +582,9 @@ class SelfEntity(TaxEntity):
         ident = ident_from_config(cfg)
         act = activity_from_config(cfg)
         loc = location_from_config(cfg)
+        ctrl = None
+        if store != None:
+            ctrl = Ctrl(store)
         return SelfEntity(
             name=cfg.get('SELF_NAME'),
             email=cfg.get('SELF_EMAIL'),
@@ -587,11 +595,12 @@ class SelfEntity(TaxEntity):
             #ident=ident,
             location=loc,
             activity=act,
+            ctrl=ctrl,
             )
 
 
     @staticmethod
-    def from_config_path(config_dir): 
+    def from_config_path(config_dir, store=None): 
         """!Create the emitter entity from a configuration file.
 
         @param config_dir: Directory to load configuration from.
@@ -599,7 +608,7 @@ class SelfEntity(TaxEntity):
         @see `svdte.config.Cfg`
         """
         cfg = load_config(config_dir, env_prefix='SVDTE')
-        return SelfEntity.from_config(cfg)
+        return SelfEntity.from_config(cfg, store=store)
 
 
     def get_submit_domain(self):
