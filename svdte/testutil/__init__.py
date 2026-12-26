@@ -51,6 +51,35 @@ class SVDTETestFull(SVDTETestGenerate):
         shutil.rmtree(self.queue_path)
 
 
+def emit_mock(store=None):
+    name = fake.name()
+    email = fake.email()
+    phone = fake.phone_number()
+    ident = fake.ident()
+    loc = None
+    nrc = None
+    nit = None
+    act = None
+    nrc = fake.nrc()
+    nit = fake.nit()
+    loc = fake.domestic()
+    act = fake.activity()
+
+    ctrl = None
+    if store != None:
+        ctrl = Ctrl(store)
+
+    return SelfEntity(
+            name=name,
+            email=email,
+            phone=phone,
+            registry_number=nrc,
+            tax_number=nit,
+            location=loc,
+            activity=act,
+            ctrl=ctrl,
+            )   
+
 
 def entity_mock(ctx, taxer=False):
     name = fake.name()

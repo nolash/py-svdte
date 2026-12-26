@@ -29,17 +29,10 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
     def test_queue_new(self):
         signer = MockSigner()
         q = ProcessingQueue(self.cfg, self.store, signer)
-#        recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
-#        o = DTE(DTEValue.DOC_CCFE, self.emitter, recipient=recipient)
-#        tax = Tax(DTEValue.TAX_TOURIST_ACCOM)
-#        v = DTELine(12.123421, 'Very unhealthy food', '42')
-#        o.add_line(v)
-#        o.add_payment(DTEValue.PAY_CASH, 12.12)
         o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
         self.store.put_dte(o)
 
-        #q.add(o.get_uu())
         k = q.add_dte(o)
         ctrl = o.get_ctrl()
         uu = o.get_uu()
@@ -59,20 +52,17 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
         cb_foo = MockCounterCallback('foo')
         cb_bar = MockCounterCallback('bar', match_state=['SUBMIT'])
         o = dte_mock(ctx, DTEValue.DOC_CCFE)
-        #o.add_payment(DTEValue.PAY_CASH, 12.12)
         o.export()
         self.store.put_dte(o)
 
         signer = MockSigner()
-        submitter = MockSubmitter()
+        submitter = MockSubmitter(self.ctx)
         foo = MockAux('foo')
         bar = MockAux('bar')
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter, aux=[foo, bar], trace=True)
         q.add_callback(cb_foo.callback)
         q.add_callback(cb_bar.callback)
-        #q.add(o.get_uu())
         k = q.add_dte(o)
-        #q.start(o.get_uu())
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)
@@ -82,7 +72,7 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
 
     def test_queue_submit(self):
         signer = MockSigner()
-        submitter = MockSubmitter()
+        submitter = MockSubmitter(self.ctx)
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
         o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
@@ -110,7 +100,7 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
 
     def test_queue_submitfail(self):
         signer = MockFailSigner()
-        submitter = MockSubmitter()
+        submitter = MockSubmitter(self.ctx)
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
         o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
@@ -124,7 +114,7 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
 
     def test_queue_resume(self):
         signer = MockFailSigner()
-        submitter = MockSubmitter()
+        submitter = MockSubmitter(self.ctx)
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
         o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
         o.export()
@@ -136,7 +126,7 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
         uu = o.get_uu()
         q.start(uu, ctrl)
 
-        submitter = MockSubmitter()
+        submitter = MockSubmitter(self.ctx)
         signer = MockSigner()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
         q.resume(uu, ctrl)

@@ -22,7 +22,39 @@ def submit_key_for(dte):
     return STOREKEY + k
 
 
-class Submitter:
+class SubmitterBase:
+
+    def __init__(self, ctx, env=DTEValue.ENV_TEST, store=None):
+        self.ctx = ctx
+        self.env = env
+        self.submit_id = 0
+        self.store = store
+
+
+    def next_submit_id(self, dte):
+        if self.store == None:
+            self.submit_id += 1
+            return self.submit_id
+        k = submit_key_for(dte)
+        try:
+            v = self.store.get(k)
+            self.submit_id = int.from_bytes(v, byteorder='big')
+        except FileNotFoundError:
+            pass
+        self.submit_id += 1
+        self.store.put(k, self.submit_id.to_bytes(8, byteorder='big'), exist_ok=True)
+        return self.submit_id
+
+
+    def put_signed(self, dte, signedblob, pw=None, submit_id=None):
+        raise NotImplementedError()
+
+
+    def auth(self, pw=None):
+        raise NotImplementedError()
+
+
+class Submitter(SubmitterBase):
     """!A resuable submission object.
 
     @param ctx `svdte.context.Context` holding the emitter submitting the DTE.
@@ -37,13 +69,10 @@ class Submitter:
     query_path = 'fesv/recepcion/consultadte'
 
     def __init__(self, ctx, env=DTEValue.ENV_TEST, store=None):
-        self.ctx = ctx
+        super(Submitter, self).__init__(ctx, env=env, store=store)
         self.host = self.ctx.get_cfg('SUBMIT_HOST')
         handler = urllib.request.HTTPSHandler(debuglevel=1)
         self.opener = urllib.request.build_opener(handler)
-        self.env = env
-        self.submit_id = 0
-        self.store = store
         self.__sync()
 
 
@@ -127,21 +156,6 @@ class Submitter:
     def __sync(self):
         if self.store == None:
             return
-
-
-    def next_submit_id(self, dte):
-        if self.store == None:
-            self.submit_id += 1
-            return self.submit_id
-        k = submit_key_for(dte)
-        try:
-            v = self.store.get(k)
-            self.submit_id = int.from_bytes(v, byteorder='big')
-        except FileNotFoundError:
-            pass
-        self.submit_id += 1
-        self.store.put(k, self.submit_id.to_bytes(8, byteorder='big'), exist_ok=True)
-        return self.submit_id
 
 
     def get(self, uu, typ, nit, pw=None):

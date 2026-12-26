@@ -2,6 +2,9 @@ import uuid
 import os
 import logging
 
+from svdte.registry import DTEValue
+from svdte.submit import SubmitterBase
+
 logg = logging.getLogger('testutil.mock')
 
 
@@ -25,11 +28,12 @@ class MockFailSigner:
         return None
 
 
-class MockSubmitter:
+class MockSubmitter(SubmitterBase):
 
-    def __init__(self, store=None):
+    def __init__(self, ctx, env=DTEValue.ENV_TEST, store=None):
+        super(MockSubmitter, self).__init__(ctx, env=env, store=store)
         self.v = {}
-        self.store = store
+        self.idx = {}
 
 
     def put_signed(self, dte, signed_blob, pw=None, submit_id=0):
@@ -37,6 +41,10 @@ class MockSubmitter:
         k = dte.get_uu()
         self.v[k] = v
         return v
+
+
+    def auth(self, pw=None):
+        return '1'
 
 
 class MockFailSubmitter:

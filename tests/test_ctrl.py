@@ -7,13 +7,7 @@ from svdte import tz
 from svdte.registry import DTEValue
 from svdte.store import Store, StoreType
 from svdte.ctrl import Ctrl, from_ctrl_str
-from svdte.testutil import dte_mock
-from svdte.entity import SelfEntity
-from svdte.ident import Ident
-from svdte.loc import DomesticLocation
-from svdte.act import Activity
-from svdte.config import load_config
-from svdte.context import Context
+from svdte.testutil import dte_mock, SVDTETestStore
 from svdte.dte import ctrl_from_dte
 
 test_path = os.path.realpath(os.path.dirname(__file__))
@@ -23,17 +17,7 @@ logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 
 
-class TestCtrl(unittest.TestCase):
-
-    def setUp(self):
-        self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
-        self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
-        self.activity = Activity('ACT_ALOJAMIENTO_NCP')
-        self.store = Store(None, typ=StoreType.MEM)
-        ctrl = Ctrl(self.store)
-        self.emitter = SelfEntity(name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity, ctrl=ctrl)
-        self.cfg = load_config(config_path)
-
+class TestCtrl(SVDTETestStore, unittest.TestCase):
     
     def test_ctrl_next(self):
         o = Ctrl(self.store)
@@ -57,8 +41,7 @@ class TestCtrl(unittest.TestCase):
         self.assertEqual(v[4], 2)
         self.assertEqual(v[5], 1984)
 
-        ctx = Context(self.emitter, cfg=self.cfg)
-        o = dte_mock(ctx)
+        o = dte_mock(self.ctx)
         o.serialize()
         dt = o.get_datetime()
         v = ctrl_from_dte(o)
