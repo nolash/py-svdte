@@ -2,7 +2,10 @@ import uuid
 import os
 import logging
 import json
+import random
+import datetime
 
+from svdte import tz
 from svdte.registry import DTEValue
 from svdte.submit import SubmitterBase
 from svdte.util import b64urlenc
@@ -54,10 +57,23 @@ class MockSubmitter(SubmitterBase):
 
 
     def put_signed(self, dte, signed_blob, pw=None, submit_id=0):
-        v = str(uuid.uuid4())
+        v = datetime.datetime.now(tz).year
+        r = str(v)
+        v = os.urandom(16)
+        v = v.hex()
+        v = v.upper()
+        r += v
+        tail = ''
+        for i in range(4):
+            c = random.randint(0, 35)
+            if c > 9:
+                c += 7
+            r += chr(c + 48) 
+
         k = dte.get_uu()
-        self.v[k] = v
-        return v
+        self.v[k] = r
+        logg.debug('seal {} -> {}'.format(k, r))
+        return r
 
 
     def auth(self, pw=None):

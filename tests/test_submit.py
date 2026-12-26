@@ -42,8 +42,6 @@ class TestSubmit(SVDTETestGenerate, unittest.TestCase):
         r = o.next_submit_id(v)
         self.assertEqual(r, 3)
 
-        #emitter = SelfEntity(
-        #        name='Melvin Ferd', email='melvinferd@hotmail.com', phone='91234567', ident=self.ident, registry_number='1324133', tax_number='1324-132312-131-2', location=self.location, activity=self.activity, ctrl=self.ctrl)
         emitter = emit_mock(store=self.store)
         ctx = Context(emitter, cfg=self.cfg)
         o = MockSubmitter(ctx, store=self.store)

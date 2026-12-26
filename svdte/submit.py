@@ -1,5 +1,6 @@
 """!Client for submitting DTE assets to the tax authority.
 """
+import re
 import os
 import urllib.request
 import urllib.parse
@@ -20,6 +21,21 @@ def submit_key_for(dte):
     k = int(v).to_bytes(1)
     k += o.get_submit_domain()
     return STOREKEY + k
+
+
+re_seal_tail = r'[A-Z0-9]{4}'
+def parse_seal(s):
+    if len(s) != 40:
+        raise ValueError('invalid seal length')
+    c = 0
+    year = int(s[c:c+4])
+    c += 4
+    z = bytes.fromhex(s[c:c+32])
+    c += 32
+    tail = s[c:]
+    if not re.match(re_seal_tail, tail):
+        raise ValueError('invalid seal tail')
+    return (year, z, tail,)
 
 
 class SubmitterBase:
@@ -229,3 +245,4 @@ class Submitter(SubmitterBase):
             return None
         logg.info('received: ' + str(r))
         return r['selloRecibido']
+

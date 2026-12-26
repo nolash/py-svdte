@@ -16,6 +16,7 @@ from .entity import TaxEntity, InformalEntity, entity_deserialize, self_deserial
 from .registry import fieldcount, fields, fieldinfo, DTECat, DTEValue, DTETypeReverse, DTEValueReverse, version_for, is_fiscal
 from .ctrl import from_ctrl_str, ctrl_key_for
 from .sign import parse_sig
+from .submit import parse_seal
 from . import version_string, tz
 
 logg = logging.getLogger('dte')
@@ -408,7 +409,7 @@ class DTE(RunningTotal, Exportable, Importable):
         return self.account_unit
 
 
-    def set_sign(self, sign):
+    def set_sign(self, sign, must_validate=False):
         """!Set DTE asset signature.
 
         Sets the entire signature bundle ready for submission.
@@ -416,7 +417,12 @@ class DTE(RunningTotal, Exportable, Importable):
         @todo signature validation.
         @see `svdte.sign.Signer`
         """
-        parse_sig(sign)
+        try:
+            parse_sig(sign)
+        except Exception as e:
+            if must_validate:
+                raise e
+            logg.warning('signature "{}" invalid: {}'.format(sign, e))
         self.sign = sign
 
 
@@ -431,12 +437,18 @@ class DTE(RunningTotal, Exportable, Importable):
         return self.sign
 
 
-    def set_seal(self, seal):
+    def set_seal(self, seal, must_validate=False):
         """!Set tax authority "seal," returned from successful submission.
 
         @todo validate value (format).
         @see `svdte.submit.Submitter`
         """
+        try:
+            parse_seal(seal)
+        except Exception as e:
+            if must_validate:
+                raise e
+            logg.warning('seal "{}" invalid: {}'.format(seal, e))
         self.seal = seal
 
 
