@@ -16,7 +16,7 @@ def main():
     argp.add_argument('-e', '--seal', dest='e', type=str, help='Load seal from import file')
     argp.add_argument('-o', action='store_true', help='Output json')
     argp.add_argument('-s', '--store', dest='store', action='store_true', help='Store DTE in store.')
-    argp.add_argument('json_file', type=str, help='json file to import')
+    argp.add_argument('input_file', type=str, help='json or signature blob file to import')
     args = argp.parse_args()
 
     if args.v == 1:
@@ -24,9 +24,19 @@ def main():
     elif args.v > 1:
         logg.setLevel(logging.DEBUG)
 
-    o = DTE.imprt_file(args.json_file)
- 
+    have_sig = False
+    o = None
+    try:
+        o = DTE.from_signature_file(args.input_file)
+        have_sig = True
+        logg.info('found DTE from signature file')
+    except Exception as e:
+        o = DTE.imprt_file(args.input_file)
+        logg.info('found DTE from JSON file')
+
     if args.g:
+        if have_sig:
+            raise ValueError('input file is signature file, and signature override selected')
         v = DTESig.imprt(args.g)
         v.apply(o)   
 

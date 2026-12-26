@@ -873,6 +873,23 @@ class DTE(RunningTotal, Exportable, Importable):
         self.pay.append(o)
 
 
+    @staticmethod
+    def from_signature_blob(s):
+        v = parse_sig(s)
+        dte = DTE.deserialize(v[1])
+        dte.set_sign(s)
+        return dte
+
+
+    @staticmethod
+    def from_signature_file(path):
+        f = open(path, 'r')
+        s = f.read()
+        f.close()
+        s = s.rstrip()
+        return DTE.from_signature_blob(s)
+
+
     def __str__(self):
         s = "{} {}".format(self.typ.value[2], self.get_uu())
         return s
@@ -886,7 +903,8 @@ class DTESig:
     """
     def __init__(self, uu, sig):
         self.uu = uu
-        parse_sig(sig)
+        v = parse_sig(sig)
+        self.src = v[1]
         self.sig = sig
 
 
