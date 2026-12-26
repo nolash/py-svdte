@@ -3,7 +3,7 @@
 import enum
 import logging
 
-from .registry import DTEValue, DTEValueReverse
+from .registry import DTEValue, DTEValueReverse, DTECat
 
 logg = logging.getLogger('ident')
 
@@ -54,8 +54,8 @@ def ident_deserialize(o):
     k = o.get('tipoDocumento')
     if k == None:
         return None
-    s = getattr(DTEValueReverse, )
-    typ = getattr(DTEValue, s)
+    s = getattr(DTEValueReverse, DTECat.DOC.name + '_' + k)
+    typ = getattr(DTEValue, s.value)
     value = o['numDocumento']
     return Ident(typ, value)
 

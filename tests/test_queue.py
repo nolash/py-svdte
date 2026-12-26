@@ -20,9 +20,6 @@ from svdte.store import Store, StoreType
 from svdte.context import Context
 from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux
 
-test_path = os.path.realpath(os.path.dirname(__file__))
-config_path = os.path.join(test_path, 'config')
-
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 

@@ -1,79 +1,91 @@
-import random
+import tempfile
 
-from faker import Faker
-from faker.providers import BaseProvider, company, phone_number
-from faker_ecommerce import EcommerceProvider
-
+from svdte.config import load_config
 from svdte.dte import DTE, DTELine
 from svdte.registry import DTEValue
-from svdte.ident import Ident
-from svdte.loc import DomesticLocation
-from svdte.entity import TaxEntity, InformalEntity
-from svdte.act import Activity
+from svdte.entity import TaxEntity, InformalEntity, SelfEntity
+from svdte.store import Store, StoreType
+from svdte.ctrl import Ctrl
 from svdte.tax import Tax
 from .mock import *
+from .fake import fake
+
+test_path = os.path.realpath(os.path.dirname(__file__))
+config_path = os.path.join(test_path, 'config')
 
 
-class SVDTEFakeProvider(BaseProvider):
+class SVDTETestFull:
+    
+    def setUp(self):
+        #self.ident = Ident(DTEValue.IDENT_PASSPORT, '12345678')
+        self.ident = fake.ident()
+        #self.location = DomesticLocation(DTEValue.DISTRICT_CONCHAGUA)
+        self.location = fake.domestic()
+        #self.activity = Activity('ACT_ALOJAMIENTO_NCP')
+        self.activity = fake.activity()
+        store = Store(None, typ=StoreType.MEM)
+        self.ctrl = Ctrl(store)
 
-    def __init__(self, generator):
-        super(SVDTEFakeProvider, self).__init__(generator)
-        self.acts = []
-        self.district = []
-        for v in list(DTEValue):
-            if v.name.startswith('ACT_'):
-                self.acts.append(v)
-            if v.name.startswith('DISTRICT_'):
-                self.district.append(v)
-
-
-    def nit(self):
-        v = random.randint(10**13, 10**14 - 1)
-        s = str(v)
-        return '{}-{}-{}-{}'.format(s[:4], s[4:10], s[10:13], s[13:])
-
-
-    def nrc(self):
-        v = random.randint(10**6, 10**7 - 1)
-        s = str(v)
-        return '{}-{}'.format(s[:6], s[6:])
-
-
-    def line_product_number(self):
-        v = random.randint(1, 10000)
-        return str(v)
-
-
-    def line_price(self):
-        v = random.uniform(0.01, 10000.0)
-        return '{:.2f}'.format(v)
-
-
-    def domestic(self):
-        i = random.randint(0, len(self.district)-1)
-        return DomesticLocation(self.district[i])
+        self.name = fake.name()
+        self.email = fake.email()
+        self.phone = fake.phone_number()
+        self.nrc = fake.nrc()
+        self.nit = fake.nit()
+        self.emitter = SelfEntity(
+                name=self.name,
+                email=self.email,
+                phone=self.phone,
+                ident=self.ident,
+                registry_number=self.nrc,
+                tax_number=self.nit,
+                location=self.location,
+                activity=self.activity,
+                ctrl=self.ctrl,
+                )
+        self.queue_path = tempfile.mkdtemp()
+        self.cfg = load_config(config_path)
+        self.cfg.add(self.queue_path, 'QUEUE_BASE', exists_ok=True)
+        self.store = Store(None, typ=StoreType.MEM)
 
 
-    def activity(self):
-        i = random.randint(0, len(self.acts)-1)
-        return Activity(self.acts[i])
+def entity_mock(ctx, taxer=False):
+    name = fake.name()
+    email = fake.email()
+    phone = fake.phone_number()
+    ident = fake.ident()
+    loc = None
+    nrc = None
+    nit = None
+    act = None
+    if taxer:
+        nrc = fake.nrc()
+        nit = fake.nit()
+        loc = fake.domestic()
+        act = fake.activity()
+    else:
+        loc = fake.foreign()
 
+    o = None
+    if taxer:
+        o = TaxEntity(
+                name=name,
+                email=email,
+                phone=phone,
+                registry_number=nrc,
+                tax_number=nit,
+                location=loc,
+                activity=act,
+                )   
+    else:
+        o = InformalEntity(
+                name=name,
+                email=email,
+                phone=phone,
+                ident=ident,
+                location=loc,
+                )
+    return o
 
-    def ident(self):
-        return Ident(DTEValue.IDENT_PASSPORT, '12345678')
-
-
-class SVDTEFaker(Faker):
-
-    def __init__(self, *args, **kwargs):
-        super(SVDTEFaker, self).__init__('es_ES')
-        self.add_provider(company)
-        self.add_provider(phone_number)
-        self.add_provider(EcommerceProvider)
-        self.add_provider(SVDTEFakeProvider)
-
-
-fake = SVDTEFaker()
 
 def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line_count=1, taxes=[DTEValue.TAX_VAT]):
     ident = None
@@ -86,35 +98,38 @@ def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line
     if with_domestic:
         loc = fake.domestic()
 
-    name = fake.company()
-    email = fake.email()
-    phone = fake.phone_number()
-    country = 'SV'
-    registry_number = fake.nrc()
-    tax_number = fake.nit()
-    act = fake.activity()
-  
+#    name = fake.company()
+#    email = fake.email()
+#    phone = fake.phone_number()
+#    country = 'SV'
+#    registry_number = fake.nrc()
+#    tax_number = fake.nit()
+#    act = fake.activity()
+#  
     o = None
-    if typ in [DTEValue.DOC_FE]:
-        o = InformalEntity(
-                name=name,
-                email=email,
-                phone=phone,
-                ident=ident,
-                location=loc,
-                )
-
-    elif typ in [DTEValue.DOC_CCFE]:
-        o = TaxEntity(
-                name=name,
-                email=email,
-                phone=phone,
-                registry_number=registry_number,
-                tax_number=tax_number,
-                #ident=ident,
-                location=loc,
-                activity=act,
-                )
+    taxer = False
+    if typ in [DTEValue.DOC_CCFE]:
+        taxer = True
+#        o = InformalEntity(
+#                name=name,
+#                email=email,
+#                phone=phone,
+#                ident=ident,
+#                location=loc,
+#                )
+#
+#    elif typ in [DTEValue.DOC_CCFE]:
+#        o = TaxEntity(
+#                name=name,
+#                email=email,
+#                phone=phone,
+#                registry_number=registry_number,
+#                tax_number=tax_number,
+#                #ident=ident,
+#                location=loc,
+#                activity=act,
+#                )
+    o = entity_mock(ctx, taxer=taxer)
     dte = DTE(typ, ctx.emitter(), recipient=o)
     
     taxlist = []
@@ -133,6 +148,5 @@ def dte_mock(ctx, typ=DTEValue.DOC_FE, with_ident=True, with_domestic=True, line
         total += float(price)
 
     dte.add_payment(DTEValue.PAY_CASH, total)
-    #recipient = TaxEntity(name='Lewis Skolnick', email='vengeance@nerds.net', phone='+4749494949', country='NO', ident=self.ident, registry_number='132413-2', tax_number='1324-132312-131-2', location=self.location, activity=self.activity)
 
     return dte
