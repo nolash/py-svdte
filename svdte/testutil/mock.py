@@ -44,7 +44,14 @@ class MockSigner:
 
 class MockFailSigner:
 
+    def __init__(self, hard=False):
+        self.hard = hard
+
+
     def sign(self, dte, pw=None):
+        if self.hard:
+            raise ValueError('signer always fails')
+        logg.info('failsigner {}'.format(dte))
         return None
 
 
@@ -82,7 +89,30 @@ class MockSubmitter(SubmitterBase):
 
 class MockFailSubmitter:
 
+    def __init__(self, hard=False):
+        self.hard = hard
+
+
     def put_signed(self, dte, signed_blob, pw=None, submit_id=0):
+        if self.hard:
+            raise ValueError('submitter always fails')
+        logg.info('failsubmitter {}'.format(dte))
+        return None
+
+
+class MockFailCallback:
+
+    def __init__(self, label, hard=False):
+        self.label = label
+        self.hard = hard
+        self.count = 0
+
+
+    def callback(self, item, dte, state_name, extra=None):
+        self.count += 1
+        if self.hard:
+            raise ValueError('callback "{}" always fails'.format(self.label))
+        logg.info('failcallback {} {}'.format(self.label, dte))
         return None
 
 

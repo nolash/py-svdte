@@ -18,7 +18,8 @@ from svdte.config import load_config
 from svdte.ctrl import Ctrl
 from svdte.store import Store, StoreType
 from svdte.context import Context
-from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux, SVDTETestFull
+from svdte.error import QueueBlockError
+from svdte.testutil import dte_mock, MockSubmitter, MockFailSubmitter, MockCounterCallback, MockSigner, MockFailSigner, MockAux, SVDTETestFull, MockFailCallback
 
 logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
@@ -174,6 +175,69 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
         ctrl = o.get_ctrl()
         uu = o.get_uu()
         q.start(uu, ctrl)
+
+
+    def test_queue_callback_partial(self):
+        signer = MockSigner()
+        submitter = MockSubmitter(self.ctx)
+        cb_foo = MockCounterCallback('foo')
+        cb_bar = MockCounterCallback('bar')
+        cb_baz = MockFailCallback('baz')
+
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        q.add_callback(cb_foo.callback)
+        q.add_callback(cb_bar.callback)
+        q.add_callback(cb_baz.callback)
+
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
+        o.export()
+        self.store.put_dte(o)
+        uu = o.get_uu()
+
+        k = q.add_dte(o)
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
+        q.resume(uu, ctrl)
+
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        q.add_callback(cb_foo.callback)
+        q.add_callback(cb_bar.callback)
+        q.add_callback(cb_baz.callback)
+        q.resume(uu, ctrl)
+
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        q.add_callback(cb_foo.callback)
+        q.add_callback(cb_bar.callback)
+        cb_xyzzy = MockCounterCallback('xyzzy')
+        q.add_callback(cb_xyzzy.callback)
+        q.resume(uu, ctrl)
+
+        self.assertEqual(cb_foo.count, 2) 
+        self.assertEqual(cb_bar.count, 2) 
+        self.assertEqual(cb_baz.count, 3) 
+        self.assertEqual(cb_xyzzy.count, 2) 
+
+
+    def test_queue_callback_block(self):
+        signer = MockSigner()
+        submitter = MockSubmitter(self.ctx)
+        cb_foo = MockFailCallback('foo', hard=True)
+
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        q.add_callback(cb_foo.callback)
+
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
+        o.export()
+        self.store.put_dte(o)
+        uu = o.get_uu()
+
+        k = q.add_dte(o)
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
+        with self.assertRaises(QueueBlockError):
+            q.resume(uu, ctrl)
 
 
 if __name__ == '__main__':

@@ -678,7 +678,6 @@ class DTE(RunningTotal, Exportable, Importable):
                     tax = Tax(s)
                     r.taxes.register(tax)
 
-        logg.debug('rtaxes {}'.format(list(r.taxes)))
         for v in o['cuerpoDocumento']:
             ln = DTELine.deserialize(v, typ, taxes=r.taxes)
             r.add_line(ln)

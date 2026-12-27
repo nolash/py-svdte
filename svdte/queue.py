@@ -9,7 +9,7 @@ from shep.persist import PersistedState
 
 from svdte.dte import DTE
 from svdte.store import dte_key_for, dte_key_from_parts
-from svdte.error import QueueSequenceError
+from svdte.error import QueueSequenceError, QueueBlockError
 from svdte.registry import DTEValue
 
 logg = logging.getLogger('queue')
@@ -83,10 +83,13 @@ class ProcessingQueue:
         for k in ['sign', 'submit'] + list(self.auxes.keys()):
             v = getattr(self.states, k.upper())
             k = k.casefold()
-            self.states.alias('fail' + k, self.states.DEFER | v)
+            self.states.alias('defer' + k, self.states.DEFER | v)
             self.states.alias('retry' + k, self.states.RETRY | v)
             self.states.alias('block' + k, self.states.BLOCK | v)
             self.states.alias('callback' + k, self.states.CALLBACK | v)
+            self.states.alias('callbackdefer' + k, self.states.CALLBACK | self.states.DEFER | v)
+            self.states.alias('callbackblock' + k, self.states.CALLBACK | self.states.BLOCK | v)
+            self.states.alias('callbackretry' + k, self.states.CALLBACK | self.states.RETRY | v)
         self.states.sync()
         self.trace = trace
         self.cfg = cfg
@@ -256,13 +259,12 @@ class ProcessingQueue:
 
 
     def __sign(self, item, dte, extra=None):
-        #uu = dte.get_uu()
         k = dte_key_for(dte)
         k = k[1:]
         k = k.hex()
         v = self.signer.sign(dte)
         if v == None:
-            self.states.move(k, self.states.FAILSIGN)
+            self.states.move(k, self.states.DEFERSIGN)
             self.states.sync()
             return False
         else:
@@ -276,7 +278,6 @@ class ProcessingQueue:
 
 
     def __callback(self, item, dte, extra=None):
-        #uu = item.get_uu()
         k = dte_key_for(dte)
         k = k[1:]
         k = k.hex()
@@ -295,11 +296,11 @@ class ProcessingQueue:
             fn = self.callbacks[i]
             r = fn(item, dte, s, extra=extra)
             if not r:
-                #self.states.set(uu, self.states.DEFER)
-                self.states.set(k, self.states.DEFER)
+                self.states.change(k, self.states.DEFER, self.states.RETRY)
                 return False
             item.callback_release()
-        #self.states.unset(uu, self.states.CALLBACK)
+            r = item.export()
+            self.states.replace(k, r)
         self.states.unset(k, self.states.CALLBACK)
         self.states.sync()
 
@@ -307,7 +308,6 @@ class ProcessingQueue:
     def __submit(self, item, dte, extra=None):
         if self.submitter == None:
             return False
-        #k = item.get_uu()
         k = dte_key_for(dte)
         k = k[1:]
         k = k.hex()
@@ -315,7 +315,7 @@ class ProcessingQueue:
         sig = dte.get_sign()
         v = self.submitter.put_signed(dte, sig, pw=pw)
         if v == None:
-            self.states.move(k, self.states.FAILSUBMIT)
+            self.states.move(k, self.states.DEFERSUBMIT)
             self.states.sync()
             return False
         else:
