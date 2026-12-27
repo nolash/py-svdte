@@ -24,6 +24,32 @@ logging.basicConfig(level=logging.DEBUG)
 logg = logging.getLogger()
 
 
+def check_signature_callback(item, dte, state_name, extra=None):
+    if state_name != 'SIGN':
+        return True
+    v = dte.get_seal()
+    if v != None:
+        raise ValueError('have seal')
+    v = dte.get_sign()
+    if v == None:
+        raise ValueError('missing signature')
+    logg.debug('check submit have sig: {}'.format(v))
+    return True
+
+
+def check_submit_callback(item, dte, state_name, extra=None):
+    if state_name != 'SUBMIT':
+        return True
+    v = dte.get_sign()
+    if v == None:
+        raise ValueError('missing signature')
+    v = dte.get_seal()
+    if v == None:
+        raise ValueError('missing seal')
+    logg.debug('check submit have seal: {}'.format(v))
+    return True
+
+
 class TestQueue(SVDTETestFull, unittest.TestCase):
 
     def test_queue_new(self):
@@ -130,6 +156,24 @@ class TestQueue(SVDTETestFull, unittest.TestCase):
         signer = MockSigner()
         q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
         q.resume(uu, ctrl)
+
+
+    def test_queue_evolution(self):
+        signer = MockSigner()
+        submitter = MockSubmitter(self.ctx)
+        q = ProcessingQueue(self.cfg, self.store, signer, submitter=submitter)
+        q.add_callback(check_signature_callback)
+        q.add_callback(check_submit_callback)
+
+        o = dte_mock(self.ctx, typ=DTEValue.DOC_CCFE)
+        o.export()
+        self.store.put_dte(o)
+        uu = o.get_uu()
+
+        k = q.add_dte(o)
+        ctrl = o.get_ctrl()
+        uu = o.get_uu()
+        q.start(uu, ctrl)
 
 
 if __name__ == '__main__':
