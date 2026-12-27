@@ -35,16 +35,20 @@ class StoreKey(enum.Enum):
     CTRL = b'\x03'
     ## API "submission id" serial number state, per entity location and env.
     SUBMIT = b'\x04'
-    ## Unused
-    DTESRCSELF = b'\x10'
-    ## Unused
-    DTESRCRCPT = b'\x11'
-    ## Unused
-    DTESRCSIG = b'\x12'
+    ### Queue entries (to be integrated, now there are two different stores)
+    #QUEUE = b'\x10'
     ## Entity NRC
     ENTITYNRC = b'\x20'
     ## Entity NIT
     ENTITYNIT = b'\x21'
+    ## Unused
+    DTESRCSELF = b'\x30'
+    ## Unused
+    DTESRCRCPT = b'\x31'
+    ## Custom DTE data
+    DTECUSTOM = b'\xf0'
+    ## Custom entity data
+    ENTITYCUSTOM = b'\xf1'
     
 
 class StoreType(enum.IntEnum):
@@ -57,31 +61,6 @@ class StoreType(enum.IntEnum):
     FS = 1
     ## LMDB backend
     LMDB = 2
-
-
-#def dtetyp_key(typ, k):
-#    """!Generate a document type based key.
-#
-#    @param typ Document type, as `svdte.registry.DTEValue` of type `svdte.registry.DTECat`.
-#    @param k Código de Generación as bytes.
-#    @exception ValueError Invalid parameter value.
-#    @return Generated key bytes.
-#    @todo Unused, perhaps not even useful.
-#    """
-#    if cat_from_value(typ) != DTECat.DOC:
-#        raise ValueError('not a DTE doc type')
-#    v = int(typ.value[1])
-#    k = StoreKey.DTETYP.value + v.to_bytes(1) + k
-#    return k
-#
-
-#def dte_key(k):
-#    """!Generate a naïve DTE asset based key.
-#
-#    @param k Código de Generación as bytes.
-#    @return Generated key bytes.
-#    """
-#    return StoreKey.DTE.value + k
 
 
 def dte_key_for(dte):
