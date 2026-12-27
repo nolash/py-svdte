@@ -252,6 +252,14 @@ class Entity:
         return self.email
 
 
+    def get_label(self):
+        """!Entity label getter.
+
+        @return str label
+        """
+        return self.label
+
+
 class InformalEntity(Entity):
     """!Represents a recipient, domiciled or non-domiciled, who is not registered with tax authority.
 

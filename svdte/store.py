@@ -11,6 +11,7 @@ import uuid
 import os
 import io
 import uuid
+import json
 
 from whee.lmdb import LMDBStore
 from whee.fs import FsStore
@@ -49,6 +50,8 @@ class StoreKey(enum.Enum):
     ENTITYPHONE = b'\x22'
     ## Entity by phone
     ENTITYEMAIL = b'\x23'
+    ## Entity by label
+    ENTITYLABEL = b'\x24'
     ## Unused
     DTESRCSELF = b'\x30'
     ## Unused
@@ -207,22 +210,34 @@ class Store:
         b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
         k = StoreKey.ENTITY.value + uu.bytes
         self.put(k, b, exist_ok=exist_ok)
-        
+     
+        v = uu.bytes
         if isinstance(entity, TaxEntity):
-            self.put(k_nrc, uu.bytes, exist_ok=exist_ok)
+            k = k_nrc
+            self.put(k, v, exist_ok=exist_ok)
             nit = entity.get_tax_number()
             nit = int(nit)
-            k_nit = StoreKey.ENTITYNIT.value + nit.to_bytes(6, byteorder='big')
-            self.put(k_nit, uu.bytes, exist_ok=exist_ok)
+            k = StoreKey.ENTITYNIT.value + nit.to_bytes(6, byteorder='big')
+            self.put(k, v, exist_ok=exist_ok)
        
         if k_phone != None:
             k = StoreKey.ENTITYPHONE.value + k_phone.encode('ascii')
-            self.put(k, uu.bytes, exist_ok=exist_ok)
+            self.put(k, v, exist_ok=exist_ok)
 
         k = entity.get_email()
         if k != None:
             k = StoreKey.ENTITYEMAIL.value + k.encode('ascii')
-            self.put(k, uu.bytes, exist_ok=exist_ok)
+            self.put(k, v, exist_ok=exist_ok)
+
+        k = entity.get_label()
+        if k != None:
+            o = {'label':k}
+            k = StoreKey.ENTITYLABEL.value + k.encode('utf-8')
+            self.put(k, v, exist_ok=exist_ok)
+            v = json.dumps(o)
+            v = zlib.compress(v.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
+            k = uu.bytes
+            self.put(k, v, exist_ok=exist_ok)
 
 
     def get(self, k):

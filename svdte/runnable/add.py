@@ -26,7 +26,7 @@ class SubmissionReceiptSender(ReceiptEmail):
 def main():
     argp = argparse.ArgumentParser()
     argp.add_argument('-c', type=str, default='.config', help='Configuation directory')
-    argp.add_argument('-r', type=str, help='Read recipient from directory')
+    argp.add_argument('--rcpt-config', dest='rcpt_config', type=str, help='Read recipient from directory')
     argp.add_argument('-u', action='store_true', help='Unregistered recipient')
     argp.add_argument('-v', action='count', default=0, help='Verbosity')
     argp.add_argument('--host', type=str, default='127.0.0.1', help='Signer host')
@@ -90,11 +90,16 @@ def main():
     doctyp = typ
 
     bob = None
-    if args.r:
+    if args.rcpt_config:
         if args.u:
             bob = InformalEntity.from_config_path(args.r)
         else:
             bob = TaxEntity.from_config_path(args.r)
+
+    if bob == None:
+        logg.error('recipient missing')
+        sys.exit(1)
+
     o = DTE(typ, ctx.emitter(), recipient=bob)
     o.set(env, replace=True)
 
