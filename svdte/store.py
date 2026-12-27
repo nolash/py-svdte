@@ -8,6 +8,7 @@ import enum
 import zlib
 import logging
 import uuid
+import os
 
 from whee.lmdb import LMDBStore
 from whee.fs import FsStore
@@ -110,6 +111,7 @@ class Store:
         if typ == StoreType.MEM:
             self.db = MemStore()
         elif typ == StoreType.FS:
+            location = os.path.realpath(location)
             self.db = FsStore(base=location, dbname=self.dbname)
         elif typ == StoreType.LMDB:
             self.db = LMDBStore(base=location, dbname=self.dbname)
