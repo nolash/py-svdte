@@ -13,7 +13,7 @@ from svdte.registry import DTEValue, DTECat
 logg = logging.getLogger('submitter')
 
 
-STOREKEY = b'\x07'
+STOREKEY = b'\x04'
 
 def submit_key_for(dte):
     o = dte.get_emitter()

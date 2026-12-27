@@ -7,7 +7,8 @@ from svdte.registry import DTEValue, DTECtrl, DTECat, DTEValueReverse
 from svdte import tz
 
 
-STOREKEY = b'\x06'
+
+STOREKEY = b'\x03'
 
 def ctrl_key_for(doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
     """!Create a compressed "Número de Contról, suitable for storage.
@@ -103,8 +104,9 @@ class Ctrl:
 
 
     # make sure a particular ctrl key exists
-    def __ensure(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1):
-        k = ctrl_key_for(doc, est=est, eno=eno, pno=pno)
+    def __ensure(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
+        k = ctrl_key_for(doc, est=est, eno=eno, pno=pno, year=year, env=env)
+        k = STOREKEY + k
         b = None
         try:
             b = self.store.get(k)
@@ -117,8 +119,8 @@ class Ctrl:
 
 
     # get the current serial value for the ctrl key
-    def __cur(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1):
-        k = self.__ensure(doc, est=est, eno=eno, pno=pno)
+    def __cur(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
+        k = self.__ensure(doc, est=est, eno=eno, pno=pno, year=year, env=env)
         b = self.store.get(k)
         return (k, int.from_bytes(b, byteorder='big'),)
 
@@ -128,8 +130,8 @@ class Ctrl:
     @see `ctrl_key_for` for a description of the parameters.
     @see `Ctrl.next` for return value.
     """
-    def get(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1):
-        return self.next(doc, est=est, eno=eno, pno=pno, commit=False) 
+    def get(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
+        return self.next(doc, est=est, eno=eno, pno=pno, year=year, env=env, commit=False) 
 
 
     """!Get the next "Número de Contról" string for a ctrl key, without incrementing the state.
@@ -137,8 +139,8 @@ class Ctrl:
     @see `ctrl_key_for` for a description of the parameters.
     @see `Ctrl.next_str` for return value.
     """
-    def get_str(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1):
-        return self.next_str(doc, est=est, eno=eno, pno=pno, commit=False) 
+    def get_str(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST):
+        return self.next_str(doc, est=est, eno=eno, pno=pno, year=year, env=env, commit=False) 
 
 
     """!Get the next serial value for a ctrl key, optionally incrementing the state.
@@ -147,8 +149,8 @@ class Ctrl:
     @see `ctrl_key_for` for a description of the remaining parameters.
     @return The serial number an integer.
     """
-    def next(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, commit=True):
-        k, v = self.__cur(doc, est=est, eno=eno, pno=pno)
+    def next(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST, commit=True):
+        k, v = self.__cur(doc, est=est, eno=eno, pno=pno, year=year, env=env)
         v += 1
         if commit:
             b = v.to_bytes(4, byteorder='big')
@@ -161,6 +163,6 @@ class Ctrl:
     @see `ctrl_key_for` for a description of the remaining parameters.
     @return Same value as `to_ctrl_str` with the retrieved serial.
     """
-    def next_str(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, commit=True):
-        v = self.next(doc, est=est, eno=eno, pno=pno, commit=commit)
+    def next_str(self, doc, est=DTEValue.EST_HEAD, eno=1, pno=1, year=None, env=DTEValue.ENV_TEST, commit=True):
+        v = self.next(doc, est=est, eno=eno, pno=pno, year=year, env=env, commit=commit)
         return to_ctrl_str(doc, est, eno, pno, v)

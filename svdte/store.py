@@ -1,6 +1,8 @@
 """!State store for DTE emitter and imports.
 
 The store gives the client a lot of freedom. For example, it's easy to overwrite existing records. No consistency between semantic key and document value is checked, outside of what is already provided by export and import functionality.
+
+@todo Coherent definition location of store keys
 """
 import enum
 import zlib
@@ -29,18 +31,20 @@ class StoreKey(enum.Enum):
     ENTITY = b'\x01'
     ## Serialized DTE, by entity and "Código de Generación".
     DTE = b'\x02'
-    ## Unused
-#    DTETYP = b'\x03'
-## Per-entity location and env "Número de Contról" serial number state.
+    ## Per-entity location and env "Número de Contról" serial number state.
     CTRL = b'\x03'
     ## API "submission id" serial number state, per entity location and env.
     SUBMIT = b'\x04'
     ## Unused
-    DTESRCSELF = b'x\10'
+    DTESRCSELF = b'\x10'
     ## Unused
-    DTESRCRCPT = b'x\11'
+    DTESRCRCPT = b'\x11'
     ## Unused
-    DTESRCSIG = b'x\12'
+    DTESRCSIG = b'\x12'
+    ## Entity NRC
+    ENTITYNRC = b'\x20'
+    ## Entity NIT
+    ENTITYNIT = b'\x21'
     
 
 class StoreType(enum.IntEnum):
@@ -168,18 +172,6 @@ class Store:
         self.db.flush()
         return k
 
-
-#    def put_dte_typ(self, typ, k, v, exist_ok=False):
-#        """!Put a
-#
-#        Put 
-#        """
-#        uu = uuid.UUID(k)
-#        k = dtetyp_key(typ, uu.bytes)
-#        s = v.export()
-#        b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
-#        return self.put(k, b, exist_ok=exist_ok)
-#
 
     def put_dte(self, dte, exist_ok=False):
         """!Add DTE document to the store.

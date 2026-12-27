@@ -518,7 +518,7 @@ class SelfEntity(TaxEntity):
         return self.ctrl.get(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
 
 
-    def get_ctrl_str(self, doc, v=1):
+    def get_ctrl_str(self, doc, v=1, year=None, env=DTEValue.ENV_TEST):
         """!Get a  "Número de Contról" for this emitter.
 
         Will generate for an explicit serial value, or next valid value if explicit value is not given.
@@ -531,7 +531,7 @@ class SelfEntity(TaxEntity):
         """
         if self.ctrl == None:
             return to_ctrl_str(doc, self.est, self.est_no, self.pos_no, v)
-        return self.ctrl.get_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no)
+        return self.ctrl.get_str(doc, est=self.est, eno=self.est_no, pno=self.pos_no, year=year, env=env)
 
 
     def serialize(self):
