@@ -150,7 +150,6 @@ class DTELine:
             self.fiscal = False
 
 
-
     def get_total(self):
         """!Return the total net amount for this line.
 

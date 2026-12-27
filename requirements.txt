@@ -8,3 +8,4 @@ num2words~=0.5.4
 shep~=0.4.0
 faker~=40.83.0
 faker-ecommerce-provider~=1.4.0
+email-validator~=2.4.0

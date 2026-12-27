@@ -34,7 +34,7 @@ argpd = argpsub.add_parser('delete')
 argpd.add_argument('db_key', type=str, help='DB key to delete')
 
 argpe = argpsub.add_parser('dump')
-argpc.add_argument('db_prefix', type=str, help='Control value')
+argpe.add_argument('--prefix', type=str, help='Control value')
 
 args = argp.parse_args()
 

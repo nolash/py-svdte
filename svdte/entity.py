@@ -7,6 +7,7 @@ import logging
 import enum
 import hashlib
 
+from email_validator import validate_email
 from svdte.registry import DTEValue, DTECtrl
 from svdte.ident import ident_from_config, ident_deserialize
 from svdte.act import activity_from_config, ActivityType, activity_deserialize
@@ -19,6 +20,28 @@ re_registrynumber = re.compile('^[0-9]{2}[0-9]*$')
 re_labelchar = re.compile('[0-9][a-z][A-Z]')
 
 logg = logging.getLogger('entity')
+
+
+def normalize_email(s):
+    v = validate_email(s, check_deliverability=False)
+    return v.normalized
+
+
+re_phone = r'^\+?[0-9]+$'
+def normalize_phone_number(s):
+    if len(s) == 0:
+        raise ValueError('empty string')
+    r = ''
+    if s[0] == '+':
+        r = '+'
+        s = s[1:]
+    for v in s:
+        if v in '.- ':
+            continue
+        int(v)
+        r += v
+
+    return r
 
 
 def normalize_tax_number(v):
@@ -68,11 +91,12 @@ def entity_to_config(entity, w=sys.stdout):
         cfg['self']['phone'] = entity.phone
 
     cfg['ident'] = {}
-    cfg['ident']['typ'] = entity.ident.get_typ().name
-    if entity.ident.get_value():
-        cfg['ident']['uid'] =  entity.ident.get_value()
-    if entity.ident.desc:
-        cfg['ident']['description'] = entity.ident.desc
+    if entity.ident != None:
+        cfg['ident']['typ'] = entity.ident.get_typ().name
+        if entity.ident.get_value():
+            cfg['ident']['uid'] =  entity.ident.get_value()
+        if entity.ident.desc:
+            cfg['ident']['description'] = entity.ident.desc
 
     cfg['location'] = {}
     cfg['location']['country'] = entity.loc.country
@@ -210,6 +234,22 @@ class Entity:
         @return str name
         """
         return self.name
+
+
+    def get_phone(self):
+        """!Entity phone getter.
+
+        @return str phone
+        """
+        return self.phone
+
+
+    def get_email(self):
+        """!Entity email getter.
+
+        @return str email 
+        """
+        return self.email
 
 
 class InformalEntity(Entity):

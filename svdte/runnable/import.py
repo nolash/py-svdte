@@ -50,6 +50,12 @@ def main():
         store = ctx.get_store()
         store.put_dte(o)
 
+        rcpt = o.get_recipient()
+        try:
+            store.put_entity(rcpt)
+        except NotImplementedError:
+            pass
+
     r = o.export_finalized()
     if args.o:
         print(r)

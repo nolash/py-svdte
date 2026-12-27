@@ -9,6 +9,8 @@ import zlib
 import logging
 import uuid
 import os
+import io
+import uuid
 
 from whee.lmdb import LMDBStore
 from whee.fs import FsStore
@@ -18,6 +20,7 @@ from svdte.dte import DTE, ctrl_key_from_dte
 from svdte.registry import cat_from_value, DTEValue, DTECat
 from svdte import version_bytes
 from svdte.ctrl import from_ctrl_str, ctrl_key_for
+from svdte.entity import entity_to_config, TaxEntity, normalize_phone_number
 
 logg = logging.getLogger('store')
 
@@ -28,7 +31,7 @@ class StoreKey(enum.Enum):
 
     ## Key-value store version information.
     VERSION = b'\x00'
-    ## Serialized entity
+    ## Serialized entity, keyed by arbitrary uuid
     ENTITY = b'\x01'
     ## Serialized DTE, by entity and "Código de Generación".
     DTE = b'\x02'
@@ -38,10 +41,14 @@ class StoreKey(enum.Enum):
     SUBMIT = b'\x04'
     ### Queue entries (to be integrated, now there are two different stores)
     #QUEUE = b'\x10'
-    ## Entity NRC
+    ## Entity by NRC
     ENTITYNRC = b'\x20'
-    ## Entity NIT
+    ## Entity by NIT
     ENTITYNIT = b'\x21'
+    ## Entity by phone
+    ENTITYPHONE = b'\x22'
+    ## Entity by phone
+    ENTITYEMAIL = b'\x23'
     ## Unused
     DTESRCSELF = b'\x30'
     ## Unused
@@ -165,6 +172,57 @@ class Store:
         s = dte.export_finalized()
         b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
         return self.put(k, b, exist_ok=exist_ok)
+
+
+    def put_entity(self, entity, exist_ok=False):
+        """!Add an entity to the store.
+        """
+        k_nrc = None
+        k = None
+        phone = entity.get_phone()
+        k_phone = None
+        if phone != None:
+            k_phone = normalize_phone_number(phone)
+        if isinstance(entity, TaxEntity):
+            nrc = entity.get_registry_number()
+            nrc = int(nrc)
+            k_nrc = StoreKey.ENTITYNRC.value + nrc.to_bytes(3, byteorder='big')
+            k = k_nrc
+        elif phone != None:
+            k = k_phone
+
+        if k != None: 
+            v = None
+            try:
+                v = self.get(k)
+            except FileNotFoundError:
+                pass
+            if not exist_ok and v != None:
+                raise FileExistsError(nrc)
+
+        uu = uuid.uuid4()
+        w = io.StringIO()
+        entity_to_config(entity, w=w)
+        s = w.getvalue()
+        b = zlib.compress(s.encode('utf-8'), level=zlib.Z_BEST_COMPRESSION)
+        k = StoreKey.ENTITY.value + uu.bytes
+        self.put(k, b, exist_ok=exist_ok)
+        
+        if isinstance(entity, TaxEntity):
+            self.put(k_nrc, uu.bytes, exist_ok=exist_ok)
+            nit = entity.get_tax_number()
+            nit = int(nit)
+            k_nit = StoreKey.ENTITYNIT.value + nit.to_bytes(6, byteorder='big')
+            self.put(k_nit, uu.bytes, exist_ok=exist_ok)
+       
+        if k_phone != None:
+            k = StoreKey.ENTITYPHONE.value + k_phone.encode('ascii')
+            self.put(k, uu.bytes, exist_ok=exist_ok)
+
+        k = entity.get_email()
+        if k != None:
+            k = StoreKey.ENTITYEMAIL.value + k.encode('ascii')
+            self.put(k, uu.bytes, exist_ok=exist_ok)
 
 
     def get(self, k):

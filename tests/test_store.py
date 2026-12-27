@@ -7,7 +7,7 @@ import os
 
 from svdte.store import dte_key_for, Store
 from svdte.registry import DTEValue
-from svdte.testutil import dte_mock
+from svdte.testutil import dte_mock, entity_mock
 from svdte.entity import TaxEntity, SelfEntity
 from svdte.ctrl import Ctrl
 from svdte.ident import Ident
@@ -46,6 +46,11 @@ class TestDb(SVDTETestStore, unittest.TestCase):
         self.store.put(k, v)
         r = self.store.get(k)
         self.assertEqual(r, v)
+
+
+    def test_entity(self):
+        rcpt = entity_mock(self.ctx, taxer=True)
+        self.store.put_entity(rcpt)
 
 
 if __name__ == '__main__':
